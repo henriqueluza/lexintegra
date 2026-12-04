@@ -641,7 +641,7 @@ describe('Checkout', () => {
     }
 
     /**
-     * CARRINHO MISTO (decisao de 18/11/2026): um servico avulso leva a compra
+     * CARRINHO MISTO (decisao de 18/11/2026): um item a vista leva a compra
      * inteira para a vista. A tela para de anunciar a parcela e diz por que —
      * e o servidor manda o mesmo teto ao gateway.
      */

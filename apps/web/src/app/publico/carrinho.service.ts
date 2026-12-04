@@ -11,7 +11,7 @@ import { TETO_ITENS_CARRINHO } from 'shared/carrinho';
 import { PARCELAS_MAXIMAS_NO_CARTAO } from 'shared/formas-de-pagamento';
 import type { ProdutoVitrine } from 'shared/esquemas/vitrine';
 import {
-  avulsoImpedeParcelamento,
+  carrinhoLimitaParcelamento,
   parcelasDoCarrinho,
   TIPOS_COBRANCA,
   type TipoCobranca,
@@ -87,13 +87,13 @@ export class CarrinhoService {
    * escritorio oferece para ele. Com o carrinho vazio, 1.
    *
    * A CONTA E A DE `shared`, a mesma que o servidor refaz sobre os snapshots
-   * congelados e manda ao gateway como teto. Um servico avulso entre os itens
-   * leva a compra inteira para a vista (decisao de 18/11/2026).
+   * congelados e manda ao gateway como teto. O item com menos parcelas limita
+   * a compra inteira (decisao de 18/11/2026).
    */
   readonly parcelasNoCartao = computed(() => parcelasDoCarrinho(this.itens()));
-  /** Ha um avulso tirando o parcelamento de um item que parcelaria sozinho. */
-  readonly avulsoImpedeParcelamento = computed(() =>
-    avulsoImpedeParcelamento(this.itens()),
+  /** Algum item tira parcelas de outro que parcelaria mais sozinho. */
+  readonly parcelamentoLimitado = computed(() =>
+    carrinhoLimitaParcelamento(this.itens()),
   );
 
   constructor() {

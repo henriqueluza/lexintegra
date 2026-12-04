@@ -561,10 +561,10 @@ describe('AdminProdutos', () => {
       expect(textoDaTela(fixture)).toContain('Escolha o tipo de cobrança.');
     });
 
-    it('explica que so assinatura parcela', async () => {
+    it('explica que as parcelas valem para os dois tipos', async () => {
       const { fixture } = await montar();
       expect(textoDaTela(fixture)).toContain(
-        'Só assinatura pode ser parcelada no cartão. Serviço avulso é sempre à vista.',
+        'As parcelas no cartão valem para os dois.',
       );
     });
 
@@ -596,11 +596,12 @@ describe('AdminProdutos', () => {
       expect(api.enviados[0].quantidadeReunioes).toBe(0);
     });
 
-    it('avulso esconde parcelas e reunioes, e envia 1, 0 e 0', async () => {
+    /** Resposta do escritorio de 04/12/2026, item 2.1: avulso tambem parcela. */
+    it('avulso mostra parcelas, esconde reunioes, e envia as parcelas digitadas', async () => {
       const { fixture, api } = await montar();
       preencherValido(fixture, { tipoCobranca: 'avulso' });
 
-      expect(rotulos(fixture)).not.toContain('Parcelas no cartão');
+      expect(rotulos(fixture)).toContain('Parcelas no cartão');
       expect(rotulos(fixture)).not.toContain('Reuniões incluídas');
       expect(rotulos(fixture)).not.toContain('Prazo das reuniões');
       expect(rotulos(fixture)).not.toContain('Intervalo mínimo');
@@ -610,7 +611,7 @@ describe('AdminProdutos', () => {
 
       expect(api.enviados[0]).toMatchObject({
         tipoCobranca: 'avulso',
-        parcelas: 1,
+        parcelas: 3,
         quantidadeReunioes: 0,
         intervaloMinimoReunioesDias: 0,
         prazoValidadeReunioesDias: 180,
@@ -627,12 +628,12 @@ describe('AdminProdutos', () => {
         intervaloMinimoReunioesDias: '7',
       });
       expect(rotulos(fixture)).toContain('Reuniões incluídas');
-      expect(rotulos(fixture)).not.toContain('Parcelas no cartão');
+      expect(rotulos(fixture)).toContain('Parcelas no cartão');
 
       await enviar(fixture);
 
       expect(api.enviados[0]).toMatchObject({
-        parcelas: 1,
+        parcelas: 3,
         quantidadeReunioes: 1,
         prazoValidadeReunioesDias: 90,
         intervaloMinimoReunioesDias: 7,
@@ -643,7 +644,6 @@ describe('AdminProdutos', () => {
     it('valor invalido num campo escondido nao trava o envio', async () => {
       const { fixture, api } = await montar();
       preencherValido(fixture, {
-        parcelas: 'abc',
         quantidadeReunioes: '',
         intervaloMinimoReunioesDias: 'x',
         prazoValidadeReunioesDias: 'y',
@@ -653,7 +653,7 @@ describe('AdminProdutos', () => {
 
       expect(api.chamadas).toContain('criar');
       expect(api.enviados[0]).toMatchObject({
-        parcelas: 1,
+        parcelas: 3,
         quantidadeReunioes: 0,
         intervaloMinimoReunioesDias: 0,
         prazoValidadeReunioesDias: 365,
@@ -666,7 +666,6 @@ describe('AdminProdutos', () => {
       interno(fixture).formulario.patchValue({ tipoCobranca: 'assinatura' });
       fixture.detectChanges();
 
-      expect(rotulos(fixture)).toContain('Parcelas no cartão');
       expect(rotulos(fixture)).toContain('Reuniões incluídas');
 
       await enviar(fixture);
@@ -818,7 +817,7 @@ describe('AdminProdutos', () => {
 
     describe('erros do servidor', () => {
       it.each([
-        ['parcelas', 'Produto avulso nao pode ser parcelado.'],
+        ['parcelas', 'Informe ate 12 parcelas.'],
         ['descricaoDetalhada', 'A descricao detalhada e curta.'],
         ['tipoCobranca', 'Escolha o tipo de cobranca.'],
       ])('mostra o erro de %s embaixo do campo', async (campo, mensagem) => {

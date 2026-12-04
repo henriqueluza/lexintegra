@@ -11,7 +11,7 @@ import {
 } from '../../publico/carrinho.service';
 import { paraReais } from '../../comum/moeda';
 import {
-  AVISO_AVULSO_SEM_PARCELAMENTO,
+  avisoParcelamentoLimitado,
   descreverCondicaoNoCartao,
 } from '../../comum/parcela';
 import { Botao } from '../../ui/botao/botao';
@@ -27,11 +27,16 @@ import { Icone } from '../../ui/icone/icone';
 export class Carrinho {
   protected readonly carrinho = inject(CarrinhoService);
   protected readonly preco = paraReais;
-  protected readonly avisoSemParcelamento = AVISO_AVULSO_SEM_PARCELAMENTO;
+  /** Vazio quando nenhum item limita o parcelamento de outro. */
+  protected readonly avisoParcelamento = computed(() =>
+    this.carrinho.parcelamentoLimitado()
+      ? avisoParcelamentoLimitado(this.carrinho.parcelasNoCartao())
+      : '',
+  );
 
   /**
    * "ou em até 12x de R$ 590,00 no cartão", da conta de `shared`. Vazio quando
-   * a compra e a vista — inclusive por causa de um avulso no carrinho.
+   * a compra e a vista — inclusive por causa de um item a vista no carrinho.
    *
    * O CARRINHO NAO SABE SE O CARTAO ESTA NO AR: perguntar seria chamar a API
    * numa pagina que vive sem ela (regra 10). O checkout confere e so anuncia o

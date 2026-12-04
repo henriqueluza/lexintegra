@@ -46,7 +46,6 @@ import {
   criarFormulario,
   montarProduto,
   mostraCamposDeReuniao,
-  mostraParcelas,
   paraFormulario,
   type CampoDoFormulario,
 } from './formulario-produto';
@@ -137,9 +136,6 @@ export class AdminProdutos implements OnInit {
   );
   protected readonly ehAvulso = computed(
     () => this.valores().tipoCobranca === 'avulso',
-  );
-  protected readonly mostraParcelas = computed(() =>
-    mostraParcelas(this.valores().tipoCobranca),
   );
   protected readonly mostraReuniao = computed(() =>
     mostraCamposDeReuniao(

@@ -24,8 +24,8 @@ export type ProdutoVitrine = {
   readonly quantidadeReunioes: number;
   readonly numeroRevisoesPermitidas: number;
   /**
-   * Publico por decisao de 01/11/2026: o catalogo anuncia a parcela. Desde
-   * novembro sai ja como `parcelasAnunciadas`: avulso e sempre 1.
+   * Publico por decisao de 01/11/2026: o catalogo anuncia a parcela. Sai ja
+   * como `parcelasAnunciadas`, o numero do produto em qualquer tipo.
    */
   readonly parcelas: number;
   /** `null` no produto ainda nao classificado: a tela o trata como antes. */
