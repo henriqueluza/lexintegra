@@ -44,6 +44,8 @@ export const TIPOS_EVENTO = [
   'acesso-advogado-atualizado',
   'convite-administrador',
   'aviso-eliminacao-titular',
+  'pedido-novo',
+  'documento-disponivel',
 ] as const;
 
 export type TipoEvento = (typeof TIPOS_EVENTO)[number];
@@ -124,6 +126,29 @@ export type TipoEvento = (typeof TIPOS_EVENTO)[number];
  * arquivos de UM pedido e nao toca a conta; este anuncia o fim da conta. A chave
  * e a solicitacao e o ciclo dela, e a eliminacao so corre 7 dias depois do envio
  * CONFIRMADO deste registro (`estado: enviado` e `enviadoEm`).
+ */
+
+/*
+ * OS DOIS DO BLOCO C DO LOTE DE NOVEMBRO (avisos, respostas do escritorio de
+ * 04/12/2026).
+ *
+ * `pedido-novo` e o aviso ao ADMINISTRADOR de que uma compra foi paga e ha
+ * pedido para distribuir (resposta 4.1: "Para o administrador. So recebe e-mail
+ * de pedido novo"). UM POR COMPRA E POR ADMINISTRADOR ATIVO, e nao um por
+ * pedido: a compra de tres servicos gera tres pedidos e um aviso so, que lista
+ * os tres. A chave e a cobranca e o administrador; o webhook repetido cai no
+ * mesmo documento.
+ *
+ * `documento-disponivel` e o aviso ao CLIENTE de que o arquivo do advogado
+ * passou pela verificacao de seguranca e pode ser baixado (resposta 4.3). Nasce
+ * na transacao que grava `limpo` no arquivo, e nao no envio: antes da varredura
+ * o cliente nao teria o que baixar. Um por VERSAO do arquivo de cada
+ * entregavel: a tarefa de varredura reentregue cai no mesmo documento, e a
+ * versao seguinte tem o seu.
+ *
+ * MENSAGEM DO CLIENTE NAO E EVENTO, e a ausencia e decisao (resposta 4.5: "Nao
+ * quero receber e-mail de conversa"). O advogado ve a mensagem nova pelo aviso
+ * ativo do painel, que e leitura e nao passa pelo outbox.
  */
 
 /*

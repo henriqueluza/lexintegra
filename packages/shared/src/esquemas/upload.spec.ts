@@ -1,6 +1,7 @@
 import {
   arquivoFoiEnviado,
   conferirPolitica,
+  situacaoDoArquivo,
   ESTADOS_ARQUIVO,
   esquemaPedidoDeUpload,
   TIPO_DOCX,
@@ -165,6 +166,32 @@ describe('arquivoFoiEnviado', () => {
   it('arquivo em varredura ja foi enviado, e ainda nao pode ser servido', () => {
     expect(arquivoFoiEnviado('pendente_scan')).toBe(true);
     expect(podeSerServido('pendente_scan')).toBe(false);
+  });
+});
+
+/*
+ * Bloco C: a confirmacao do advogado diz o estado REAL do arquivo, e so afirma
+ * o que e verdade — liberado so quando `limpo`, que e o mesmo que o portao
+ * serve e o mesmo instante em que o aviso ao cliente nasce.
+ */
+describe('situacaoDoArquivo', () => {
+  it.each([
+    ['pendente_upload', null],
+    ['pendente_scan', 'em_verificacao'],
+    ['limpo', 'liberado'],
+    ['infectado', 'recusado'],
+    ['rejeitado', 'recusado'],
+    ['excluido', 'removido'],
+  ] as const)('%s e %s', (estado, situacao) => {
+    expect(situacaoDoArquivo(estado)).toBe(situacao);
+  });
+
+  it('liberado e exatamente o que pode ser servido', () => {
+    for (const estado of ESTADOS_ARQUIVO) {
+      expect(situacaoDoArquivo(estado) === 'liberado').toBe(
+        podeSerServido(estado),
+      );
+    }
   });
 });
 

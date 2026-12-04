@@ -90,6 +90,18 @@ a poder marcar reuniões.
 Trocar o advogado de um pedido com reunião futura marcada é recusado: cancele
 a reunião antes.
 
+**E-mail de pedido novo.** A cada compra paga, **cada administrador ativo**
+recebe um e-mail com os serviços comprados, o valor e o botão **Abrir a
+distribuição**. É um e-mail por compra, não por pedido: uma compra de três
+serviços gera três pedidos e um e-mail. O e-mail não traz dados do cliente;
+eles estão na plataforma. É o único e-mail que o administrador recebe da
+rotina de pedidos — mensagens de clientes não geram e-mail.
+
+**Quem recebe.** Recebe quem está ativo em **Administradores**. O primeiro
+administrador só passa a constar ali depois de abrir **Administradores** uma
+vez; até lá, as compras são confirmadas normalmente, mas o aviso não tem a
+quem ir.
+
 ### Andamento: o que cada advogado tem em mãos
 
 Em **Andamento** (`/admin/andamento`) há uma linha por entregável de cada

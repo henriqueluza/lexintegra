@@ -60,6 +60,7 @@ import type { ConsultaPedidosService } from './pedidos/consulta.service.js';
 import type { DistribuicaoService } from './pedidos/distribuicao.service.js';
 import { PedidosAdminController } from './pedidos/pedidos.admin.controller.js';
 import { PedidosAdvogadoController } from './pedidos/pedidos.advogado.controller.js';
+import { AvisosAdvogadoController } from './observacoes/avisos.controller.js';
 import type { CancelamentoService } from './pedidos/cancelamento.service.js';
 import type { AlteracoesDeReuniaoService } from './reunioes/alteracoes.service.js';
 import type { CancelamentoDeReuniaoService } from './reunioes/cancelamento.service.js';
@@ -1174,6 +1175,7 @@ describe('perfis das areas autenticadas', () => {
     ['advogado', PedidosAdvogadoController, ['advogado']],
     ['disponibilidade', DisponibilidadesController, ['advogado']],
     ['agenda do advogado (Etapa 10)', ReunioesAdvogadoController, ['advogado']],
+    ['avisos do advogado (Bloco C)', AvisosAdvogadoController, ['advogado']],
   ])('a area de %s declara o perfil na classe', (_nome, classe, esperado) => {
     expect(reflector.get<readonly Perfil[]>(CHAVE_PERFIS, classe)).toEqual(
       esperado,
@@ -1216,11 +1218,31 @@ describe('perfis das areas autenticadas', () => {
     ],
     ['advogado.listar', PedidosAdvogadoController.prototype.listar],
     ['advogado.anamnese', PedidosAdvogadoController.prototype.anamnese],
+    ['advogado.avisos (Bloco C)', AvisosAdvogadoController.prototype.obter],
     ['admin.atribuir', PedidosAdminController.prototype.atribuir],
     ['clientes.buscar', ClientesAdminController.prototype.buscar],
     ['disponibilidade.publicar', DisponibilidadesController.prototype.publicar],
   ])('%s NAO e publico', (_nome, metodo) => {
     expect(reflector.get(CHAVE_PUBLICO, metodo)).toBeUndefined();
+  });
+
+  /*
+   * O aviso ativo do advogado (Bloco C) e consultado a cada minuto pelo painel:
+   * so leitura. Um `POST` aqui seria um "marcar como lido" fora da transacao
+   * que lista as mensagens — a janela que `ObservacoesService` fecha.
+   */
+  it('os avisos do advogado so tem rota de leitura', () => {
+    const metodos = Object.getOwnPropertyNames(
+      AvisosAdvogadoController.prototype,
+    ).filter((nome) => nome !== 'constructor');
+
+    expect(metodos).toEqual(['obter']);
+    expect(
+      Reflect.getMetadata(
+        METHOD_METADATA,
+        AvisosAdvogadoController.prototype.obter,
+      ),
+    ).toBe(RequestMethod.GET);
   });
 
   /**

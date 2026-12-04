@@ -185,11 +185,12 @@ describe('DistribuicaoService', () => {
      * Firestore, e o dublê registra a ordem justamente para isto.
      *
      * A terceira leitura entrou na Etapa 10 (ADR-21, decisao D): as reunioes do
-     * pedido, para recusar a troca de advogado com compromisso marcado. Ela e a
-     * ULTIMA, e tem de continuar sendo — uma leitura depois da primeira escrita
-     * e recusada pelo proprio SDK.
+     * pedido, para recusar a troca de advogado com compromisso marcado. A
+     * quarta, no Bloco C: as mensagens do cliente, para o aviso ativo do
+     * advogado que recebe. Ela e a ULTIMA, e tem de continuar sendo — uma
+     * leitura depois da primeira escrita e recusada pelo proprio SDK.
      */
-    it('le pedido, advogado e reunioes antes de qualquer escrita', async () => {
+    it('le pedido, advogado, reunioes e mensagens antes de qualquer escrita', async () => {
       const { banco, distribuicao } = await montar();
       banco.ordemDeEscrita.length = 0;
 
@@ -204,7 +205,80 @@ describe('DistribuicaoService', () => {
         'get pedidos/pedido-1',
         `get advogados/${ANA}`,
         'get pedidos/pedido-1/reunioes',
+        'get pedidos/pedido-1/observacoes',
       ]);
+    });
+
+    /*
+     * Bloco C (resposta 4.5): a mensagem do cliente escrita antes da
+     * distribuicao, ou vista pelo advogado ANTERIOR, chega como nao vista a
+     * quem recebe o pedido. A distribuicao reconta as mensagens do cliente.
+     */
+    describe('o aviso ativo de quem recebe', () => {
+      function semearMensagens(banco: FirestoreFalso): void {
+        const base = 'pedidos/pedido-1/observacoes';
+        banco.documentos.set(`${base}/o1`, {
+          texto: 'a',
+          autorUid: CLIENTE,
+          autorPerfil: 'cliente',
+          criadoEm: 1,
+        });
+        banco.documentos.set(`${base}/o2`, {
+          texto: 'b',
+          autorUid: 'uid-outro-advogado',
+          autorPerfil: 'advogado',
+          criadoEm: 2,
+        });
+        banco.documentos.set(`${base}/o3`, {
+          texto: 'c',
+          autorUid: CLIENTE,
+          autorPerfil: 'cliente',
+          criadoEm: 3,
+        });
+      }
+
+      it('conta as mensagens do cliente para o advogado que recebe', async () => {
+        const { banco, distribuicao } = await montar();
+        semearMensagens(banco);
+        const pedido = banco.documentos.get('pedidos/pedido-1') ?? {};
+        banco.documentos.set('pedidos/pedido-1', {
+          ...pedido,
+          observacoesNaoVistas: 0,
+          temObservacaoNaoVista: false,
+        });
+
+        await distribuicao.atribuir('pedido-1', ANA, ADMIN);
+
+        expect(banco.documentos.get('pedidos/pedido-1')).toMatchObject({
+          observacoesNaoVistas: 2,
+          temObservacaoNaoVista: true,
+        });
+      });
+
+      it('sem mensagem do cliente, o aviso nasce apagado', async () => {
+        const { banco, distribuicao } = await montar();
+
+        await distribuicao.atribuir('pedido-1', ANA, ADMIN);
+
+        expect(banco.documentos.get('pedidos/pedido-1')).toMatchObject({
+          observacoesNaoVistas: 0,
+          temObservacaoNaoVista: false,
+        });
+      });
+
+      /* Atribuir de novo ao MESMO advogado nao desfaz o que ele ja leu. */
+      it('repetir a atribuicao ao mesmo advogado nao reacende o aviso', async () => {
+        const { banco, distribuicao } = await montar();
+        await distribuicao.atribuir('pedido-1', ANA, ADMIN);
+        semearMensagens(banco);
+
+        await distribuicao.atribuir('pedido-1', ANA, ADMIN);
+
+        expect(banco.documentos.get('pedidos/pedido-1')).toMatchObject({
+          observacoesNaoVistas: 0,
+          temObservacaoNaoVista: false,
+        });
+      });
     });
 
     it('nao escreve nada quando recusa', async () => {

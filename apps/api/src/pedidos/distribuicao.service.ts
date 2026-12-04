@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   FieldValue,
+  type DocumentReference,
   type Firestore,
   type Query,
   type Transaction,
@@ -24,10 +25,15 @@ import { exigirSemContestacao } from './pausa.js';
 import {
   COLECAO_PEDIDOS,
   paraDistribuir,
+  SUBCOLECAO_OBSERVACOES,
   type DocumentoPedido,
 } from './pedido.js';
 
 const TETO = 200;
+
+/** O teto da lista de observacoes (`ObservacoesService`): contar alem dele
+ * apontaria mensagens que a tela nao mostra. */
+const TETO_DE_MENSAGENS = 200;
 
 /**
  * A distribuicao das solicitacoes pelo administrador (itens 2.5.5 a 2.5.7).
@@ -136,11 +142,23 @@ export class DistribuicaoService {
        */
       await this.exigirSemReuniaoFutura(transacao, pedidoId);
 
+      /*
+       * Bloco C (resposta 4.5): o aviso ativo de QUEM RECEBE. As mensagens do
+       * cliente escritas antes da distribuicao, ou vistas pelo advogado
+       * anterior, chegam como nao vistas. Atribuir de novo ao mesmo advogado
+       * nao reconta: desfaria o que ele ja leu. E a ULTIMA leitura.
+       */
+      const aviso =
+        (pedido.data() as DocumentoPedido).advogadoId === advogadoId
+          ? {}
+          : await this.avisoDeQuemRecebe(transacao, referencia);
+
       transacao.update(referencia, {
         advogadoId,
         distribuido: true,
         atribuidoEm: FieldValue.serverTimestamp(),
         atribuidoPor: adminUid,
+        ...aviso,
       });
 
       return {
@@ -179,6 +197,23 @@ export class DistribuicaoService {
         'Este pedido tem reuniao marcada. Cancele a reuniao antes de mudar o advogado.',
       );
     }
+  }
+
+  /** Conta as mensagens do CLIENTE no pedido, dentro da transacao. */
+  private async avisoDeQuemRecebe(
+    transacao: Transaction,
+    pedido: DocumentReference,
+  ): Promise<{ observacoesNaoVistas: number; temObservacaoNaoVista: boolean }> {
+    const mensagens = await transacao.get(
+      pedido
+        .collection(SUBCOLECAO_OBSERVACOES)
+        .where('autorPerfil', '==', 'cliente')
+        .limit(TETO_DE_MENSAGENS),
+    );
+    return {
+      observacoesNaoVistas: mensagens.size,
+      temObservacaoNaoVista: mensagens.size > 0,
+    };
   }
 
   async remover(

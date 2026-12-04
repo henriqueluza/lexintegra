@@ -152,12 +152,55 @@ ajuste 13; só instrumenta, não muda comportamento)
   fluxo)? A ficha hoje é uma por cliente (decisões 1.1): campos variáveis por
   produto a tornam por pedido, é isso, e depende de PF ou PJ? Quais são os
   campos fixos? O cliente só lê as respostas ou pode editar, e até quando?
-- [ ] 🏢 **Bloco C (e-mails).** Quem recebe o aviso de pedido novo: todos os
-  administradores ativos ou um endereço do escritório? Observação do cliente
-  em pedido ainda sem advogado avisa quem? Deve existir e-mail ao cliente
-  quando o documento fica disponível (hoje não existe, e o ajuste 14 o
-  pressupõe)? Quantas observações por dia se espera (o Resend gratuito envia
-  100 e-mails por dia)?
+- [x] 🏢 **Bloco C (e-mails).** Respondido pelo escritório em 04/12/2026 e
+  construído em `feat/avisos-pedido-e-documento`
+  ([arquitetura 7.3.1](docs/arquitetura.md)):
+  - 4.1 pedido novo: "Para o administrador. Só recebe e-mail de pedido novo."
+    Um e-mail por compra a **cada administrador ativo** (`administradores/`).
+  - 4.2 e 4.5: **nenhum e-mail por mensagem**, para ninguém; o advogado vê
+    as mensagens novas do cliente no menu e no cartão da demanda (aviso
+    ativo, consulta a cada minuto com a aba visível).
+  - 4.3: o cliente recebe e-mail quando o documento é **liberado** pela
+    verificação de segurança.
+  - 4.4: 5 a 10 compras por dia, uns 20 pedidos em andamento: pior dia entre
+    41 e 57 e-mails ([operação](docs/entrega/operacao.md), seção do Resend).
+
+  **Antes do deploy**
+
+  - [ ] 👤 **Abrir `/admin/administradores` uma vez com o primeiro
+    administrador.** Ele foi provisionado fora da aplicação e só ganha o
+    documento em `administradores/` nessa tela; sem documento ativo, a compra
+    é confirmada normalmente, mas o e-mail de pedido novo não tem a quem ir (o
+    log registra `pedido-novo.sem-administrador`).
+  - [ ] 👤 Olhar o número no menu e a confirmação do envio numa sessão
+    real de advogado. A regressão visual dos painéis passou sem mudança (69 de
+    69): os dados semeados não têm mensagem nova nem arquivo enviado, então
+    nenhuma referência mudou e nenhuma nova foi gravada.
+
+  **Depois do deploy**
+
+  - [ ] 👤 **Receber o e-mail real de pedido novo:** na primeira compra paga,
+    cada administrador ativo recebe um e-mail com os serviços, o valor e o
+    botão **Abrir a distribuição**, sem dado do cliente; uma compra de dois
+    serviços gera um e-mail, não dois. `pedido-novo` aparece `enviado` em
+    `/admin/entregas`.
+  - [ ] 👤 **Receber o e-mail real de documento disponível:** enviar um PDF
+    como advogado; a tela confirma "Arquivo enviado…", e o e-mail chega ao
+    cliente só depois da liberação, sem anexo e sem o nome do arquivo, com o
+    botão **Ver meu pedido**. `documento-disponivel` aparece `enviado` em
+    `/admin/entregas`. Junto com o teste da URL assinada da lista 1.
+  - [ ] 👤 **Conferir o aviso ativo:** uma observação do cliente acende o
+    número no item **Demandas** do advogado em até um minuto, e abrir
+    **Anamnese e observações** apaga. Nenhum e-mail sai pela observação.
+  - [ ] 👤 **Acompanhar o volume na primeira semana** em *Usage*, no painel do
+    Resend: se passar de 50 por dia com frequência, o plano pago volta ao
+    escritório.
+  - [ ] 🤝 **A confirmar com o escritório** (decisões conservadoras tomadas
+    sem resposta): (a) mensagens escritas **antes do deploy** não acendem o
+    aviso ativo (nada foi migrado); (b) pedido pausado por contestação fica
+    fora da contagem até a contestação fechar; (c) o e-mail de pedido novo
+    vai a **todo** administrador ativo, inclusive convidado que ainda não
+    definiu a senha.
 - [ ] 🏢 **Bloco E (upload).** A conversão de PDF em DOCX vale para os
   arquivos do advogado, do cliente ou dos dois, e PDF escaneado converte?
   Aprovar o custo mensal de qualquer mudança no antivírus ou do serviço de

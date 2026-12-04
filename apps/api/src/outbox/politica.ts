@@ -107,6 +107,8 @@ export const POLITICA: Readonly<Record<TipoEvento, PoliticaDeEvento>> = {
   'acesso-advogado-atualizado': { criticidade: 'critico', maxTentativas: 10 },
   /* O administrador convidado nao entra sem este e-mail (decisoes.md 5.5). */
   'convite-administrador': { criticidade: 'critico', maxTentativas: 10 },
+  'pedido-novo': { criticidade: 'critico', maxTentativas: 10 },
+  'documento-disponivel': { criticidade: 'critico', maxTentativas: 10 },
 };
 
 export interface ConfiguracaoDoOutbox {

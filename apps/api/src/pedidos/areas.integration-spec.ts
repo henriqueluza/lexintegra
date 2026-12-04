@@ -9,6 +9,7 @@ import type { TarefaDeVarredura } from '../varredura/fila.js';
 import { ClientesService } from '../clientes/clientes.service.js';
 import { firestoreDeTeste, limparEmuladores } from '../emulador.js';
 import { EntregaveisService } from '../entregaveis/entregaveis.service.js';
+import { AvisosDoAdvogadoService } from '../observacoes/avisos.service.js';
 import { ObservacoesService } from '../observacoes/observacoes.service.js';
 import { ProdutosService } from '../produtos/produtos.service.js';
 import { AcessoPedidoService } from './acesso.service.js';
@@ -67,7 +68,7 @@ beforeEach(async () => {
   entregaveis = new EntregaveisService(banco);
 
   const acesso = new AcessoPedidoService(banco);
-  observacoes = new ObservacoesService(acesso);
+  observacoes = new ObservacoesService(banco, acesso);
   anexos = new AnexosService(
     acesso,
     new ArmazenamentoFalso(),
@@ -398,6 +399,40 @@ describe('observacoes e anexos do cartao', () => {
     });
 
     expect(lista.map((o) => o.autorPerfil)).toEqual(['cliente', 'advogado']);
+  });
+
+  /*
+   * Bloco C (resposta 4.5): o aviso ativo de ponta a ponta, contra o
+   * Firestore de verdade — a transacao da mensagem, a consulta de duas
+   * igualdades sem indice composto, e a lista que apaga o aviso.
+   */
+  it('a mensagem do cliente acende o aviso do advogado, e ler apaga', async () => {
+    await cenario();
+    const avisos = new AvisosDoAdvogadoService(banco);
+    await observacoes.registrar(
+      'clara-contrato',
+      { uid: CLARA, perfil: 'cliente' },
+      { texto: 'Antes da distribuicao.' },
+    );
+    await distribuicao.atribuir('clara-contrato', ANA, ADMIN);
+    await observacoes.registrar(
+      'clara-contrato',
+      { uid: CLARA, perfil: 'cliente' },
+      { texto: 'Depois.' },
+    );
+
+    expect(await avisos.doAdvogado(ANA)).toEqual({
+      observacoesNaoVistas: 2,
+      pedidos: [{ pedidoId: 'clara-contrato', observacoesNaoVistas: 2 }],
+    });
+    expect((await avisos.doAdvogado(CARLOS)).observacoesNaoVistas).toBe(0);
+
+    await observacoes.listar('clara-contrato', { uid: ANA, perfil: 'advogado' });
+
+    expect(await avisos.doAdvogado(ANA)).toEqual({
+      observacoesNaoVistas: 0,
+      pedidos: [],
+    });
   });
 
   it('advogado nao atribuido nao le as observacoes', async () => {

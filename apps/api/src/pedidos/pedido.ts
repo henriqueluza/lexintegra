@@ -92,6 +92,24 @@ export interface DocumentoPedido {
   } | null;
 
   /**
+   * O AVISO ATIVO DO ADVOGADO (Bloco C, resposta 4.5 de 04/12/2026): quantas
+   * mensagens do CLIENTE o advogado atribuido ainda nao viu. Soma na mesma
+   * transacao que cria a mensagem, zera quando o advogado atribuido abre as
+   * observacoes, e e recontado na distribuicao para outro advogado
+   * (`ObservacoesService`, `DistribuicaoService.atribuir`).
+   *
+   * `temObservacaoNaoVista` E REDUNDANTE COM O NUMERO, e existe assim mesmo,
+   * pela razao de `distribuido`: o painel consulta "meus pedidos com mensagem
+   * nova" por duas igualdades, que o Firestore atende sem indice composto. Uma
+   * desigualdade sobre o numero exigiria um. Os dois sao escritos sempre juntos.
+   *
+   * AUSENTE E ZERO, e nada foi migrado: mensagem anterior a este campo nao
+   * acende o aviso. Fica fora do snapshot (regra inviolavel 5).
+   */
+  observacoesNaoVistas?: number;
+  temObservacaoNaoVista?: boolean;
+
+  /**
    * Quando TODOS os entregaveis do pedido chegaram a `entregue` — o gatilho da
    * retencao de 30 dias (arquitetura 7.3 e secao 13, decidido na reuniao).
    *
