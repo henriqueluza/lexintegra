@@ -172,8 +172,10 @@ ajuste 13; só instrumenta, não muda comportamento)
     documento em `administradores/` nessa tela; sem documento ativo, a compra
     é confirmada normalmente, mas o e-mail de pedido novo não tem a quem ir (o
     log registra `pedido-novo.sem-administrador`).
-  - [ ] 👤 Aprovar as imagens de referência que mudaram (lista no PR) e
-    regravar só elas.
+  - [ ] 👤 Olhar o número no menu e a confirmação do envio numa sessão
+    real de advogado. A regressão visual dos painéis passou sem mudança (69 de
+    69): os dados semeados não têm mensagem nova nem arquivo enviado, então
+    nenhuma referência mudou e nenhuma nova foi gravada.
 
   **Depois do deploy**
 
