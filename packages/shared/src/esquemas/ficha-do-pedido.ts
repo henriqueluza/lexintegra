@@ -9,6 +9,7 @@ import {
   TIPOS_PERGUNTA_DO_SERVICO,
   erroDaResposta,
   limparRespostasDoServico,
+  problemaDasOpcoes,
   tipoTemOpcoes,
   type CorpoFichaDoPedido,
   type PerguntaDoServico,
@@ -59,18 +60,12 @@ const esquemaPerguntaBruta = z.object({
  */
 export const esquemaPerguntaDoServico = esquemaPerguntaBruta
   .superRefine((pergunta, contexto) => {
-    if (!tipoTemOpcoes(pergunta.tipo)) return;
-    if (pergunta.opcoes.length < 2) {
+    const problema = problemaDasOpcoes(pergunta.tipo, pergunta.opcoes);
+    if (problema !== null) {
       contexto.addIssue({
         code: 'custom',
         path: ['opcoes'],
-        message: 'Liste pelo menos duas opcoes.',
-      });
-    } else if (new Set(pergunta.opcoes).size !== pergunta.opcoes.length) {
-      contexto.addIssue({
-        code: 'custom',
-        path: ['opcoes'],
-        message: 'Ha opcao repetida.',
+        message: problema,
       });
     }
   })

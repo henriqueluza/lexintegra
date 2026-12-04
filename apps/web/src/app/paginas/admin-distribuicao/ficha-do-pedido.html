@@ -1,0 +1,23 @@
+<section class="estorno" aria-labelledby="ficha-admin-titulo">
+  <h2 id="ficha-admin-titulo" class="estorno__titulo">
+    Ficha de {{ pedido().produto }} — {{ pedido().cliente.nome }}
+  </h2>
+  <p class="estorno__nota">Respostas do cliente. Só para consulta.</p>
+
+  @if (falha(); as mensagem) {
+  <app-mensagem-erro variante="bloco">{{ mensagem }}</app-mensagem-erro>
+  } @else if (ficha(); as lida) {
+  <app-ficha-leitura
+    [ficha]="lida"
+    vazia="O cliente ainda não preencheu a ficha deste pedido."
+  />
+  } @else {
+  <app-carregando rotulo="Carregando a ficha" />
+  }
+
+  <div class="estorno__acoes">
+    <app-botao variante="texto" (click)="fechar.emit()"
+      >Fechar a ficha</app-botao
+    >
+  </div>
+</section>

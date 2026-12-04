@@ -97,6 +97,26 @@ export function tipoTemOpcoes(tipo: TipoPerguntaDoServico): boolean {
 }
 
 /**
+ * O que ha de errado nas opcoes de uma pergunta, ou `null`. As de marcar
+ * precisam de duas a dez opcoes distintas; as outras ignoram as opcoes. O
+ * schema do servidor e o formulario do administrador leem daqui.
+ */
+export function problemaDasOpcoes(
+  tipo: TipoPerguntaDoServico,
+  opcoes: readonly string[],
+): string | null {
+  if (!tipoTemOpcoes(tipo)) return null;
+  if (opcoes.length < 2) return 'Liste pelo menos duas opções.';
+  if (opcoes.length > TETO_OPCOES_DA_PERGUNTA) {
+    return `São no máximo ${String(TETO_OPCOES_DA_PERGUNTA)} opções por pergunta.`;
+  }
+  if (opcoes.some((opcao) => opcao.length > TETO_TEXTO_DA_OPCAO)) {
+    return `Cada opção pode ter no máximo ${String(TETO_TEXTO_DA_OPCAO)} caracteres.`;
+  }
+  return new Set(opcoes).size === opcoes.length ? null : 'Há opção repetida.';
+}
+
+/**
  * As perguntas do servico congeladas no pedido. Pedido anterior ao campo (e
  * produto ainda nao editado) NAO o tem, e nao e reescrito: para ele, a ficha e
  * so a parte fixa. Leia sempre por aqui, nunca o campo cru.

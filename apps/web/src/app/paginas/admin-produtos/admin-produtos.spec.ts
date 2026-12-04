@@ -19,6 +19,7 @@ const PARECER: ProdutoResumo = {
   tipoCobranca: 'assinatura',
   descricaoDetalhada:
     'Analise completa do risco trabalhista, com recomendacoes por etapa.',
+  perguntasDoServico: [],
   ativo: true,
   criadoEm: '2026-09-01T12:00:00.000Z',
   atualizadoEm: null,
@@ -850,6 +851,136 @@ describe('AdminProdutos', () => {
         await enviar(fixture);
         expect(textoDaTela(fixture)).not.toContain('Parcelas invalidas.');
       });
+    });
+  });
+
+  /**
+   * Bloco B do lote de novembro: as perguntas da ficha que sao deste servico.
+   * A parte fixa nao aparece como editavel; as do servico vao no corpo do
+   * produto, na ordem da tela, com o id estavel de cada uma.
+   */
+  describe('perguntas do servico', () => {
+    function botao(
+      fixture: ComponentFixture<AdminProdutos>,
+      texto: string,
+    ): HTMLButtonElement {
+      const encontrado = [
+        ...fixture.nativeElement.querySelectorAll(
+          'app-perguntas-do-servico button',
+        ),
+      ].find((b) => (b as HTMLElement).textContent?.includes(texto));
+      return encontrado as HTMLButtonElement;
+    }
+
+    type Lista = {
+      length: number;
+      at: (i: number) => {
+        patchValue: (v: Record<string, unknown>) => void;
+        getRawValue: () => { id: string; texto: string };
+      };
+    };
+
+    function perguntas(fixture: ComponentFixture<AdminProdutos>): Lista {
+      return interno(fixture).formulario.controls[
+        'perguntasDoServico'
+      ] as unknown as Lista;
+    }
+
+    it('explica a parte fixa e nao a oferece para edicao', async () => {
+      const { fixture } = await montar();
+      expect(textoDaTela(fixture)).toContain(
+        'vale para todos os serviços e não é editada aqui',
+      );
+      expect(textoDaTela(fixture)).toContain(
+        'ainda não tem perguntas próprias',
+      );
+    });
+
+    it('cria, reordena e envia as perguntas com id estavel', async () => {
+      const { fixture, api } = await montar();
+      preencherValido(fixture);
+
+      botao(fixture, 'Adicionar pergunta').click();
+      botao(fixture, 'Adicionar pergunta').click();
+      fixture.detectChanges();
+      perguntas(fixture).at(0).patchValue({ texto: 'Primeira pergunta' });
+      perguntas(fixture).at(1).patchValue({
+        texto: 'Qual a operacao?',
+        tipo: 'unica',
+        opcoes: 'Compra\n\nVenda',
+        obrigatoria: true,
+      });
+      const [id0, id1] = [0, 1].map(
+        (i) => perguntas(fixture).at(i).getRawValue().id,
+      );
+      expect(id0).not.toBe(id1);
+      fixture.detectChanges();
+
+      botao(fixture, 'Descer').click();
+      fixture.detectChanges();
+      await enviar(fixture);
+
+      expect(api.enviados[0].perguntasDoServico).toEqual([
+        {
+          id: id1,
+          texto: 'Qual a operacao?',
+          tipo: 'unica',
+          opcoes: ['Compra', 'Venda'],
+          obrigatoria: true,
+        },
+        {
+          id: id0,
+          texto: 'Primeira pergunta',
+          tipo: 'texto',
+          opcoes: [],
+          obrigatoria: false,
+        },
+      ]);
+    });
+
+    it('nao envia pergunta de marcar com menos de duas opcoes', async () => {
+      const { fixture, api } = await montar();
+      preencherValido(fixture);
+      botao(fixture, 'Adicionar pergunta').click();
+      perguntas(fixture)
+        .at(0)
+        .patchValue({ texto: 'Qual?', tipo: 'multipla', opcoes: 'So uma' });
+      fixture.detectChanges();
+
+      await enviar(fixture);
+
+      expect(api.enviados).toEqual([]);
+      expect(textoDaTela(fixture)).toContain('Liste pelo menos duas opções.');
+    });
+
+    it('abre o produto com as perguntas dele e as remove', async () => {
+      const COM_PERGUNTA: ProdutoResumo = {
+        ...PARECER,
+        perguntasDoServico: [
+          {
+            id: 'p-fixo',
+            texto: 'Quantos socios?',
+            tipo: 'texto',
+            opcoes: [],
+            obrigatoria: false,
+          },
+        ],
+      };
+      const { fixture, api } = await montar({ lista: [COM_PERGUNTA] });
+
+      interno(fixture).editar(COM_PERGUNTA);
+      fixture.detectChanges();
+      expect(valoresRenderizados(fixture, 'Texto da pergunta')).toEqual([
+        'Quantos socios?',
+      ]);
+
+      botao(fixture, 'Remover').click();
+      fixture.detectChanges();
+      await enviar(fixture);
+      expect(api.enviados[0].perguntasDoServico).toEqual([]);
+
+      interno(fixture).cancelarEdicao();
+      expect(perguntas(fixture).length).toBe(0);
     });
   });
 });

@@ -3,6 +3,7 @@ import {
   erroDaResposta,
   motivoDaFichaFechada,
   perguntasDoServicoDe,
+  problemaDasOpcoes,
   secoesDaFichaFixa,
   type PedidoParaFicha,
   type PerguntaDoServico,
@@ -187,5 +188,31 @@ describe('secoesDaFichaFixa', () => {
     expect(secoes.map((secao) => secao.titulo)).toEqual(
       BLOCOS_ANAMNESE.map((bloco) => bloco.titulo),
     );
+  });
+});
+
+describe('problemaDasOpcoes', () => {
+  it('as de marcar pedem de duas a dez opcoes distintas e curtas', () => {
+    expect(problemaDasOpcoes('unica', ['A'])).toBe(
+      'Liste pelo menos duas opções.',
+    );
+    expect(problemaDasOpcoes('multipla', ['A', 'A'])).toBe(
+      'Há opção repetida.',
+    );
+    expect(
+      problemaDasOpcoes(
+        'unica',
+        Array.from({ length: 11 }, (_, i) => String(i)),
+      ),
+    ).toContain('no máximo 10');
+    expect(problemaDasOpcoes('unica', ['A', 'b'.repeat(81)])).toContain(
+      '80 caracteres',
+    );
+    expect(problemaDasOpcoes('unica', ['A', 'B'])).toBeNull();
+  });
+
+  it('as outras nao olham as opcoes', () => {
+    expect(problemaDasOpcoes('texto', [])).toBeNull();
+    expect(problemaDasOpcoes('simNao', ['so uma'])).toBeNull();
   });
 });
