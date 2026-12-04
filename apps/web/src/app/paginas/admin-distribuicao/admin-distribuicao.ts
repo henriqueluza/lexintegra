@@ -25,6 +25,7 @@ import {
 } from '../../ui/tabela/tabela';
 import { mensagemDoErro } from '../erros';
 import { EstornoPedido } from './estorno-pedido';
+import { FichaDoPedidoAdmin } from './ficha-do-pedido';
 
 const ROTULO_DA_SITUACAO: Readonly<Record<string, string>> = {
   ativo: 'Ativo',
@@ -49,6 +50,7 @@ const ROTULO_DA_SITUACAO: Readonly<Record<string, string>> = {
     Botao,
     CelulaTabela,
     EstornoPedido,
+    FichaDoPedidoAdmin,
     MensagemErro,
     Selecao,
     Tabela,
@@ -87,6 +89,8 @@ export class AdminDistribuicao implements OnInit {
   protected readonly escolhido = signal<Readonly<Record<string, string>>>({});
   /** Etapa 8: o pedido cujo estorno esta sendo confirmado. */
   protected readonly aEstornar = signal<PedidoParaDistribuir | null>(null);
+  /** Bloco B: o pedido cuja ficha o administrador abriu, so leitura. */
+  protected readonly aFicha = signal<PedidoParaDistribuir | null>(null);
   protected readonly aviso = signal<string | null>(null);
 
   protected readonly situacao = new FormControl<SituacaoDistribuicao>(
@@ -126,6 +130,10 @@ export class AdminDistribuicao implements OnInit {
 
   protected rotuloDaSituacao(pedido: PedidoParaDistribuir): string {
     return ROTULO_DA_SITUACAO[pedido.situacao] ?? pedido.situacao;
+  }
+
+  protected abrirFicha(pedido: PedidoParaDistribuir): void {
+    this.aFicha.set(pedido);
   }
 
   protected abrirEstorno(pedido: PedidoParaDistribuir): void {

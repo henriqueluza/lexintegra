@@ -80,6 +80,19 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
             api.chamadas.push(`devolver ${pedidoId}`);
             return Promise.resolve(NA_FILA);
           },
+          obterFichaDoPedido: (pedidoId: string) => {
+            api.chamadas.push(`ficha ${pedidoId}`);
+            return Promise.resolve({
+              origem: 'pedido',
+              atualizadaEm: null,
+              secoes: [
+                {
+                  titulo: 'Diagnóstico',
+                  campos: [{ rotulo: 'Tem compliance de LGPD?', valor: 'Não' }],
+                },
+              ],
+            });
+          },
         },
       },
       {
@@ -294,6 +307,35 @@ describe('AdminDistribuicao', () => {
 
       expect(fixture.nativeElement.querySelector('.estorno')).toBeNull();
       expect(api.chamadas.some((c) => c.startsWith('estornar'))).toBe(false);
+    });
+  });
+
+  /**
+   * Bloco B: o administrador le a ficha do pedido (resposta 3.5 do
+   * escritorio), so quando a abre, e so leitura.
+   */
+  describe('ficha do pedido', () => {
+    it('abre a ficha sob demanda, sem nada para editar, e fecha', async () => {
+      const { fixture, api } = await montar({ pedidos: [NA_FILA] });
+      expect(api.chamadas.some((c) => c.startsWith('ficha'))).toBe(false);
+
+      botaoCom(fixture, 'Ver ficha')?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(api.chamadas).toContain(`ficha ${NA_FILA.id}`);
+      const painel = fixture.nativeElement.querySelector(
+        'app-ficha-do-pedido-admin',
+      ) as HTMLElement;
+      expect(painel.textContent).toContain('Tem compliance de LGPD?');
+      expect(painel.querySelector('input, textarea, select')).toBeNull();
+
+      botaoCom(fixture, 'Fechar a ficha')?.click();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('app-ficha-do-pedido-admin'),
+      ).toBeNull();
     });
   });
 });

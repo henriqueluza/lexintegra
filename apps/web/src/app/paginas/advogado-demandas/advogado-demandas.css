@@ -63,25 +63,10 @@
   letter-spacing: var(--letra-titulo);
 }
 
-.demandas__ficha {
-  display: grid;
-  gap: var(--s2);
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 40rem) {
-  .demandas__ficha {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  }
-}
-
-.demandas__rotulo {
-  color: var(--texto-3);
-  font-size: var(--t-micro);
-}
-
-.demandas__valor {
-  line-height: var(--altura-corpo);
+.demandas__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
 }
 
 .demandas__vazio,

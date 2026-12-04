@@ -210,7 +210,12 @@ test('cliente: cadastro, compra e acesso', async ({ page }) => {
   ).toBeVisible({ timeout: 15_000 });
 
   await entrar(page, 'paula.exemplo@exemplo.test');
-  await expect(page).toHaveURL(/anamnese/);
+  /* Bloco B: a ficha e do pedido, e o caminho ate ela e o cartao. */
+  await page
+    .getByRole('link', { name: 'Preencher a ficha deste serviço' })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/painel\/ficha\?pedido=/);
   await expect(page.getByRole('heading').first()).toBeVisible();
   await capturar(page, 'cliente-10-ficha-inicial');
 
@@ -283,7 +288,7 @@ test('advogado e cliente: entregavel, revisao e agenda', async ({ page }) => {
   await page.getByRole('button', { name: 'Iniciar trabalho' }).first().click();
   await expect(page.getByText('Enviar entregável').first()).toBeVisible();
   await page
-    .getByRole('button', { name: 'Anamnese e observações' })
+    .getByRole('button', { name: 'Ficha do cliente' })
     .first()
     .click();
   await capturar(page, 'advogado-02-trabalho-iniciado');

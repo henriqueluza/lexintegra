@@ -8,6 +8,11 @@ import {
   TIPOS_COBRANCA,
   type TipoCobranca,
 } from '../tipo-cobranca.js';
+import {
+  perguntasDoServicoDe,
+  type PerguntaDoServico,
+} from '../ficha-do-pedido.js';
+import { esquemaPerguntasDoServico } from './ficha-do-pedido.js';
 
 /**
  * Contrato do produto do catalogo (itens 2.5.1 a 2.5.4), compartilhado entre a
@@ -172,6 +177,17 @@ export const esquemaProduto = z.object({
       `A descricao detalhada pode ter no maximo ${String(TETO_DESCRICAO_DETALHADA)} caracteres.`,
     )
     .default(''),
+
+  /*
+   * As perguntas da ficha que sao DESTE servico (Bloco B, item 3.1 das
+   * respostas de 04/12/2026). A parte fixa da ficha nao esta aqui: ela e
+   * codigo (`anamnese-blocos*.ts`) e o administrador nao a apaga.
+   *
+   * OPCIONAL, e nao `default([])`: ausente e o produto e o snapshot anteriores
+   * ao campo, e quem le usa `perguntasDoServicoDe`. `congelarProduto` sempre a
+   * escreve, entao todo snapshot novo e todo produto salvo a tem.
+   */
+  perguntasDoServico: esquemaPerguntasDoServico.optional(),
 });
 
 /**
@@ -257,6 +273,11 @@ export type SnapshotProduto = {
    */
   readonly tipoCobranca?: TipoCobranca;
   readonly descricaoDetalhada?: string;
+  /**
+   * Bloco B do lote de novembro. Ausente no pedido anterior ao campo, que
+   * NAO e reescrito: leia com `perguntasDoServicoDe` (`ficha-do-pedido.ts`).
+   */
+  readonly perguntasDoServico?: readonly PerguntaDoServico[];
 };
 
 /**
@@ -267,8 +288,9 @@ export type SnapshotProduto = {
  */
 export type ProdutoGravado = Omit<
   SnapshotProduto,
-  'parcelas' | 'tipoCobranca' | 'descricaoDetalhada'
+  'parcelas' | 'tipoCobranca' | 'descricaoDetalhada' | 'perguntasDoServico'
 > & {
+  readonly perguntasDoServico?: readonly PerguntaDoServico[];
   readonly parcelas?: number;
   readonly tipoCobranca?: TipoCobranca | null;
   readonly descricaoDetalhada?: string;
@@ -303,6 +325,15 @@ export function congelarProduto(produto: ProdutoGravado): SnapshotProduto {
     parcelas: produto.parcelas ?? 1,
     ...(tipoCobranca === null ? {} : { tipoCobranca }),
     descricaoDetalhada: descricaoDetalhadaDe(produto),
+    /*
+     * SEMPRE escrita, mesmo vazia: `ProdutosService.editar` grava com `update`,
+     * e uma chave ausente deixaria no produto as perguntas que o administrador
+     * acabou de remover. Copia funda: o snapshot nao divide objeto com o produto.
+     */
+    perguntasDoServico: perguntasDoServicoDe(produto).map((pergunta) => ({
+      ...pergunta,
+      opcoes: [...pergunta.opcoes],
+    })),
   };
 }
 
@@ -330,6 +361,8 @@ export type ProdutoResumo = {
   readonly tipoCobranca: TipoCobranca | null;
   /** Vazia no produto gravado antes do campo. */
   readonly descricaoDetalhada: string;
+  /** Vazia no produto gravado antes do campo (Bloco B). */
+  readonly perguntasDoServico: readonly PerguntaDoServico[];
   readonly ativo: boolean;
   /** ISO 8601, ou `null` enquanto o carimbo do servidor nao materializou. */
   readonly criadoEm: string | null;

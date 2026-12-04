@@ -104,26 +104,37 @@ function rotuloDaOpcao(pergunta: PerguntaAnamnese, valor: string): string {
 export function camposDaFicha(
   ficha: FichaAnamnese,
 ): { rotulo: string; valor: string }[] {
-  const campos: { rotulo: string; valor: string }[] = [];
-  for (const pergunta of PERGUNTAS_ANAMNESE) {
-    if (!perguntaVisivel(pergunta, ficha.respostas)) continue;
-    const resposta = ficha.respostas[pergunta.chave];
-    let valor: string;
-    if (Array.isArray(resposta)) {
-      valor = resposta.map((v) => rotuloDaOpcao(pergunta, v)).join('; ');
-    } else if (pergunta.tipo === 'unica') {
-      valor = rotuloDaOpcao(pergunta, String(resposta));
-    } else {
-      valor = String(resposta ?? '');
-    }
-    campos.push({ rotulo: pergunta.rotulo, valor: valor || NAO_INFORMADO });
+  return PERGUNTAS_ANAMNESE.flatMap((pergunta) =>
+    camposDaPergunta(pergunta, ficha),
+  );
+}
 
-    if (outroMarcado(pergunta, resposta)) {
-      campos.push({
-        rotulo: `${pergunta.rotulo} (outro)`,
-        valor: ficha.outros[pergunta.chave] || NAO_INFORMADO,
-      });
-    }
+/**
+ * Os pares de UMA pergunta: nenhum quando ela esta escondida, dois quando o
+ * "Qual?" foi aberto. `camposDaFicha` e a ficha por pedido
+ * (`ficha-do-pedido.ts`, que agrupa por bloco) leem daqui.
+ */
+export function camposDaPergunta(
+  pergunta: PerguntaAnamnese,
+  ficha: FichaAnamnese,
+): { rotulo: string; valor: string }[] {
+  if (!perguntaVisivel(pergunta, ficha.respostas)) return [];
+  const resposta = ficha.respostas[pergunta.chave];
+  let valor: string;
+  if (Array.isArray(resposta)) {
+    valor = resposta.map((v) => rotuloDaOpcao(pergunta, v)).join('; ');
+  } else if (pergunta.tipo === 'unica' && typeof resposta === 'string') {
+    valor = rotuloDaOpcao(pergunta, resposta);
+  } else {
+    valor = String(resposta ?? '');
+  }
+  const campos = [{ rotulo: pergunta.rotulo, valor: valor || NAO_INFORMADO }];
+
+  if (outroMarcado(pergunta, resposta)) {
+    campos.push({
+      rotulo: `${pergunta.rotulo} (outro)`,
+      valor: ficha.outros[pergunta.chave] || NAO_INFORMADO,
+    });
   }
   return campos;
 }

@@ -1,10 +1,12 @@
 import { Timestamp, type FieldValue } from 'firebase-admin/firestore';
 import {
   fimDaJanela,
+  motivoDaFichaFechada,
   saldoDeReunioes,
   type CartaoPedido,
   type DemandaResumo,
   type EntregavelResumo,
+  type FichaNoCartao,
   type PedidoParaDistribuir,
   type Perfil,
   type ReuniaoResumo,
@@ -65,6 +67,16 @@ export interface DocumentoPedido {
 
   atribuidoEm?: Timestamp | FieldValue;
   atribuidoPor?: string;
+
+  /**
+   * Bloco B do lote de novembro (ficha por pedido). Gravado UMA VEZ, na
+   * transacao de `DistribuicaoService.atribuir`: e o fim da janela em que o
+   * cliente corrige a ficha. `remover` NAO o apaga — devolver o pedido a fila
+   * nao reabre a janela, porque o advogado ja pode ter lido a ficha.
+   */
+  fichaFechadaEm?: Timestamp | FieldValue;
+  /** Escrito junto da ficha (`FichasService.gravar`), so para o cartao. */
+  fichaPreenchidaEm?: Timestamp | FieldValue;
 
   /**
    * Etapa 8 (ADR-12). SEMPRE ESCRITO na criacao — `ativo` — pela armadilha de
@@ -222,6 +234,39 @@ export function paraCartao(
       reunioes,
     ),
     reunioesValidasAte: validadeDasReunioes(pedido),
+    ficha: fichaNoCartao(pedido),
+  };
+}
+
+/**
+ * O pedido ja esteve na mao de um advogado? Alem do marcador novo, conta
+ * qualquer rastro de distribuicao: o pedido atribuido ANTES do marcador existir
+ * nao o tem, e `atribuidoEm` e gravado tanto por `atribuir` quanto por
+ * `remover`. Na duvida, fechada — e a leitura conservadora da resposta 3.4.
+ */
+export function fichaFechadaNoPedido(
+  pedido: Pick<
+    DocumentoPedido,
+    'fichaFechadaEm' | 'atribuidoEm' | 'advogadoId' | 'distribuido'
+  >,
+): boolean {
+  return (
+    pedido.fichaFechadaEm !== undefined ||
+    pedido.atribuidoEm !== undefined ||
+    pedido.advogadoId !== null ||
+    pedido.distribuido
+  );
+}
+
+export function fichaNoCartao(pedido: DocumentoPedido): FichaNoCartao {
+  return {
+    preenchida: pedido.fichaPreenchidaEm !== undefined,
+    editavel:
+      motivoDaFichaFechada({
+        situacao: situacaoDe(pedido),
+        fichaFechada: fichaFechadaNoPedido(pedido),
+        contestacaoAberta: contestacaoAberta(pedido),
+      }) === null,
   };
 }
 

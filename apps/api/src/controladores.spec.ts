@@ -13,11 +13,15 @@ import { Reflector } from '@nestjs/core';
 import type { Perfil } from 'shared';
 import { AdvogadosController } from './advogados/advogados.controller.js';
 import { AndamentoController } from './andamento/andamento.controller.js';
-import { AnamneseController } from './anamnese/anamnese.controller.js';
+import {
+  FichasAdminController,
+  FichasAdvogadoController,
+  FichasClienteController,
+} from './fichas/fichas.controller.js';
 import { ContestacoesAdminController } from './contestacoes/contestacoes.admin.controller.js';
 import { PagamentosAdminController } from './pagamentos/admin/pagamentos.admin.controller.js';
 import { AdministradoresController } from './administradores/administradores.controller.js';
-import type { AnamneseService } from './anamnese/anamnese.service.js';
+import type { FichasService } from './fichas/fichas.service.js';
 import type { AdvogadosService } from './advogados/advogados.service.js';
 import type { EdicaoDeAdvogadoService } from './advogados/edicao.service.js';
 import {
@@ -755,37 +759,65 @@ describe('WebhookController', () => {
 });
 
 /**
- * A ficha inicial e superficie do CLIENTE, e a anotacao fica na
- * classe: uma rota nova ali nasce restrita sem ninguem lembrar de anotar.
+ * A ficha por pedido (Bloco B): um controlador por perfil, a anotacao na
+ * classe, e o uid sempre do token. So o cliente grava.
  */
-describe('AnamneseController', () => {
-  it('exige o perfil de cliente, na classe', () => {
+describe('Fichas*Controller', () => {
+  it.each([
+    [FichasClienteController, 'cliente'],
+    [FichasAdvogadoController, 'advogado'],
+    [FichasAdminController, 'admin'],
+  ] as const)('%p exige o perfil na classe', (controlador, perfil) => {
+    expect(reflector.get<readonly Perfil[]>(CHAVE_PERFIS, controlador)).toEqual(
+      [perfil],
+    );
     expect(
-      reflector.get<readonly Perfil[]>(CHAVE_PERFIS, AnamneseController),
-    ).toEqual(['cliente']);
-    expect(
-      reflector.get(CHAVE_PUBLICO, AnamneseController.prototype.registrar),
+      reflector.get(CHAVE_PUBLICO, controlador.prototype.obter),
     ).toBeUndefined();
   });
 
+  it('advogado e administrador nao tem rota de escrita', () => {
+    for (const controlador of [
+      FichasAdvogadoController,
+      FichasAdminController,
+    ]) {
+      const metodos = Object.getOwnPropertyNames(controlador.prototype).filter(
+        (nome) => nome !== 'constructor',
+      );
+      expect(metodos).toEqual(['obter']);
+      expect(
+        Reflect.getMetadata(METHOD_METADATA, controlador.prototype.obter),
+      ).toBe(RequestMethod.GET);
+    }
+  });
+
   /** O uid sai do token: o servico nao tem por onde receber o de outra pessoa. */
-  it('usa o uid do token nas duas rotas', async () => {
+  it('usa o uid do token', async () => {
     const chamadas: string[] = [];
-    const controlador = new AnamneseController({
-      situacao: (uid: string) => {
-        chamadas.push(`situacao ${uid}`);
-        return Promise.resolve({ preenchida: false });
+    const servico = {
+      paraCliente: (pedido: string, uid: string) => {
+        chamadas.push(`ler ${pedido} ${uid}`);
+        return Promise.resolve({});
       },
-      registrar: (uid: string) => {
-        chamadas.push(`registrar ${uid}`);
-        return Promise.resolve({ preenchida: true });
+      gravar: (pedido: string, uid: string) => {
+        chamadas.push(`gravar ${pedido} ${uid}`);
+        return Promise.resolve({});
       },
-    } as unknown as AnamneseService);
+      leitura: (pedido: string, quem: { uid: string; perfil: string }) => {
+        chamadas.push(`leitura ${pedido} ${quem.uid} ${quem.perfil}`);
+        return Promise.resolve({});
+      },
+    } as unknown as FichasService;
 
-    await controlador.situacao(CLIENTE);
-    await controlador.registrar({ respostas: {}, outros: {} }, CLIENTE);
+    await new FichasClienteController(servico).obter('p1', CLIENTE);
+    await new FichasClienteController(servico).gravar('p1', {}, CLIENTE);
+    await new FichasAdvogadoController(servico).obter('p1', ADVOGADO);
 
-    expect(chamadas).toEqual(['situacao uid-clara', 'registrar uid-clara']);
+    expect(chamadas).toEqual([
+      'ler p1 uid-clara',
+      'gravar p1 uid-clara',
+      'leitura p1 uid-ana advogado',
+    ]);
   });
 });
 
@@ -1217,8 +1249,10 @@ describe('perfis das areas autenticadas', () => {
       ReunioesAdminController.prototype.cancelar,
     ],
     ['advogado.listar', PedidosAdvogadoController.prototype.listar],
-    ['advogado.anamnese', PedidosAdvogadoController.prototype.anamnese],
     ['advogado.avisos (Bloco C)', AvisosAdvogadoController.prototype.obter],
+    ['advogado.ficha', FichasAdvogadoController.prototype.obter],
+    ['cliente.gravarFicha', FichasClienteController.prototype.gravar],
+    ['admin.ficha', FichasAdminController.prototype.obter],
     ['admin.atribuir', PedidosAdminController.prototype.atribuir],
     ['clientes.buscar', ClientesAdminController.prototype.buscar],
     ['disponibilidade.publicar', DisponibilidadesController.prototype.publicar],
@@ -1453,7 +1487,6 @@ describe('PedidosAdvogadoController', () => {
           registrar: registrar('observacoes.registrar'),
         } as unknown as ObservacoesService,
         { listar: registrar('anexos.listar') } as unknown as AnexosService,
-        { anamneseDe: registrar('anamneseDe') } as unknown as ClientesService,
         {
           pedirEnvio: (
             alvo: { pedidoId: string },
@@ -1481,23 +1514,6 @@ describe('PedidosAdvogadoController', () => {
     expect(chamadas).toEqual([
       'listarDoAdvogado uid-ana',
       'obterDemanda pedido-1 uid-ana',
-    ]);
-  });
-
-  /**
-   * A ORDEM AQUI E A SEGURANCA. `obterDemanda` roda ANTES de `anamneseDe`: sem
-   * isso, bastaria conhecer o id de um pedido qualquer para ler a ficha juridica
-   * do cliente dele, que e o dado mais sensivel do sistema (arquitetura, secao
-   * 13). Este teste falha se alguem inverter as duas linhas.
-   */
-  it('confere a atribuicao antes de ler a anamnese', async () => {
-    const { controlador, chamadas } = montar();
-
-    await controlador.anamnese('pedido-1', ADVOGADO);
-
-    expect(chamadas).toEqual([
-      'obterDemanda pedido-1 uid-ana',
-      'anamneseDe uid-clara',
     ]);
   });
 

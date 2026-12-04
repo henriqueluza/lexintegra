@@ -193,7 +193,7 @@ describe('CheckoutService', () => {
       );
       expect(
         itens.find((i) => i.produtoOrigemId === arranjo.parecer)?.snapshot,
-      ).toEqual(PARECER);
+      ).toEqual({ ...PARECER, perguntasDoServico: [] });
     });
 
     it('cobra no gateway o total congelado, com o id do checkout', async () => {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { EstadoEntregavel } from '../estado-entregavel.js';
+import type { FichaNoCartao } from '../ficha-do-pedido.js';
 import type { ExecucaoEstorno, SituacaoPedido } from '../situacao-pedido.js';
 import type { SnapshotProduto } from './produto.js';
 import type { SituacaoDoArquivo } from './upload.js';
@@ -113,6 +114,12 @@ export type CartaoPedido = {
    * providenciando.
    */
   readonly agendamentoDisponivel: boolean;
+  /**
+   * Bloco B do lote de novembro: a ficha DESTE pedido. Calculado no servidor
+   * com `motivoDaFichaFechada`, a mesma regra que recusa a gravacao — a tela so
+   * escolhe entre "Preencher a ficha" e "Ver ficha".
+   */
+  readonly ficha: FichaNoCartao;
 };
 
 /**

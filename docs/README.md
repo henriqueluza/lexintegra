@@ -11,7 +11,7 @@ serviços (B&C). Ela atende três perfis:
 
 - **cliente:** a empresa que contrata. Conhece o catálogo depois de um cadastro
   inicial, compra por PIX ou cartão, recebe o acesso por e-mail e acompanha
-  cada pedido: ficha inicial, arquivos, reuniões, documentos e revisões;
+  cada pedido: ficha do pedido, arquivos, reuniões, documentos e revisões;
 - **advogado:** recebe os pedidos distribuídos a ele, publica os horários de
   atendimento, entrega os documentos e atende as reuniões;
 - **administrador:** cuida do catálogo, dos advogados, da distribuição, dos
@@ -35,7 +35,7 @@ flowchart TD
     HOSP --> WH
     WH --> PED["Pagamento confirmado:<br/>um pedido por serviço,<br/>conta do cliente criada"]
     PED --> EM["E-mail de acesso:<br/>o cliente define a senha"]
-    EM --> AN["Ficha inicial (/painel/anamnese)<br/>uma vez por cliente"]
+    EM --> AN["Ficha do pedido (no cartão do pedido)<br/>corrigível até a distribuição"]
     PED --> DIST["Administrador distribui o pedido<br/>a um advogado (/admin/distribuicao)"]
     AN --> REU
     DIST --> REU["Cliente marca a reunião no cartão do pedido<br/>sala do Teams e convite por e-mail"]

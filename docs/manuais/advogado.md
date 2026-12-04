@@ -53,11 +53,19 @@ Clique em **Iniciar trabalho** no documento. Ele passa de *Solicitado* para
 *Em elaboração*. **A partir daqui, o cliente não pode mais cancelar o pedido
 nem pedir estorno pela plataforma**: só inicie quando for trabalhar de fato.
 
-### Ficha inicial e observações
+### Ficha do cliente e observações
 
-Clique em **Anamnese e observações** para ver a **ficha inicial** da empresa
-(as respostas do cliente) e as observações do pedido. Para responder ao
-cliente, escreva em **Responder ao cliente** e clique em **Enviar resposta**.
+No rodapé de cada demanda há dois botões, cada um abre a sua parte:
+
+- **Ficha do cliente** mostra a ficha **deste pedido**: primeiro as perguntas
+  do serviço, depois os dez blocos sobre a empresa. É **só para consulta**:
+  quem responde e corrige é o cliente, e ele só pode corrigir até o pedido ser
+  distribuído. Quando o pedido chega a você, a ficha não muda mais. Pedido
+  antigo, de antes da ficha por pedido, mostra a ficha inicial que o cliente
+  preencheu na época, com um aviso.
+- **Observações** é a conversa do pedido. Para responder ao cliente, escreva em
+  **Responder ao cliente** e clique em **Enviar resposta**.
+
 A ficha tem informações confidenciais da empresa: não a copie para fora da
 plataforma além do necessário.
 

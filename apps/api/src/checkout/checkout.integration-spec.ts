@@ -156,7 +156,7 @@ describe('checkout sobre HTTP', () => {
     const gravado = await documento(body.checkoutId as string);
     expect(gravado['totalCentavos']).toBe(250_000);
     expect(gravado['itens']).toEqual([
-      { produtoOrigemId: id, snapshot: PARECER },
+      { produtoOrigemId: id, snapshot: { ...PARECER, perguntasDoServico: [] } },
     ]);
   });
 

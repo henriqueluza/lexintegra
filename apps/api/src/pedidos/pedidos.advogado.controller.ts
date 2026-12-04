@@ -3,7 +3,6 @@ import {
   esquemaNovaObservacao,
   esquemaPedidoDeUpload,
   type AnexoResumo,
-  type AnamneseResumo,
   type DemandaResumo,
   type EntregavelResumo,
   type EnvioAutorizado,
@@ -16,7 +15,6 @@ import { PortaoDeArquivos } from '../arquivos/portao.js';
 import { UploadDeEntregavelService } from '../entregaveis/upload.service.js';
 import { Perfis, UsuarioAtual } from '../autenticacao/decoradores.js';
 import type { UsuarioAutenticado } from '../autenticacao/usuario.js';
-import { ClientesService } from '../clientes/clientes.service.js';
 import { EntregaveisService } from '../entregaveis/entregaveis.service.js';
 import { ObservacoesService } from '../observacoes/observacoes.service.js';
 import { ZodPipe } from '../validacao/zod.pipe.js';
@@ -43,7 +41,6 @@ export class PedidosAdvogadoController {
     private readonly entregaveis: EntregaveisService,
     private readonly observacoes: ObservacoesService,
     private readonly anexos: AnexosService,
-    private readonly clientes: ClientesService,
     private readonly upload: UploadDeEntregavelService,
     private readonly portao: PortaoDeArquivos,
   ) {}
@@ -63,24 +60,11 @@ export class PedidosAdvogadoController {
     return this.consulta.obterDemanda(pedidoId, advogado.uid);
   }
 
-  /**
-   * A anamnese do cliente da demanda (item 2.6.2).
-   *
-   * PASSA PELA CONFERENCIA DE ATRIBUICAO ANTES DE TOCAR NO CLIENTE. `obterDemanda`
-   * e chamado primeiro de proposito: sem ele, bastaria conhecer o id de um pedido
-   * qualquer para ler a ficha juridica do cliente dele — que e o dado mais
-   * sensivel do sistema (arquitetura, secao 13).
-   *
-   * O conteudo nao entra em log em nenhum ponto do caminho.
+  /*
+   * A ficha da demanda saiu daqui no Bloco B do lote de novembro: e a ficha
+   * DO PEDIDO, em `fichas/fichas.controller.ts` (`GET :pedidoId/ficha`), so
+   * leitura e com a mesma conferencia de atribuicao.
    */
-  @Get(':pedidoId/anamnese')
-  async anamnese(
-    @Param('pedidoId') pedidoId: string,
-    @UsuarioAtual() advogado: UsuarioAutenticado,
-  ): Promise<AnamneseResumo[]> {
-    const demanda = await this.consulta.obterDemanda(pedidoId, advogado.uid);
-    return this.clientes.anamneseDe(demanda.cliente.uid);
-  }
 
   /* ---------------------------------------------------------------------- */
   /* Entregaveis: os eventos do advogado                                      */

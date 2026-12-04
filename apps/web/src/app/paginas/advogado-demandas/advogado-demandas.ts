@@ -7,13 +7,14 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import type { AnamneseResumo } from 'shared/esquemas/cliente';
 import type { ObservacaoResumo } from 'shared/esquemas/observacao';
 import type { DemandaResumo, EntregavelResumo } from 'shared/esquemas/pedido';
 import { POLITICA_UPLOAD, tipoPelaExtensao } from 'shared/esquemas/upload';
+import type { FichaDoPedidoLeitura } from 'shared/ficha-do-pedido';
 import { ApiAdvogadoService } from '../../autenticacao/api-advogado.service';
 import { AvisosDoAdvogadoService } from '../../comum/avisos-do-advogado';
 import { enviarParaUrlAssinada } from '../../comum/enviar-arquivo';
+import { FichaLeitura } from '../../comum/ficha-leitura/ficha-leitura';
 import { Botao } from '../../ui/botao/botao';
 import { Campo } from '../../ui/campo/campo';
 import { Cartao, CartaoRodape } from '../../ui/cartao/cartao';
@@ -68,6 +69,8 @@ export function textoDasMensagensNovas(quantidade: number): string {
     : `${String(quantidade)} mensagens novas do cliente`;
 }
 
+type SecaoDaDemanda = 'ficha' | 'observacoes';
+
 const ACEITOS_NO_SELETOR = [
   '.pdf',
   '.docx',
@@ -86,6 +89,7 @@ const ACEITOS_NO_SELETOR = [
     Carregando,
     EstadoVazio,
     Icone,
+    FichaLeitura,
     MensagemErro,
     SeloEstado,
   ],
@@ -128,7 +132,9 @@ export class AdvogadoDemandas implements OnInit {
   });
 
   protected readonly abertaId = signal<string | null>(null);
-  protected readonly anamnese = signal<readonly AnamneseResumo[]>([]);
+  /** Ficha e observacoes abrem separadas: nao se misturam na mesma secao. */
+  protected readonly secaoAberta = signal<SecaoDaDemanda | null>(null);
+  protected readonly ficha = signal<FichaDoPedidoLeitura | null>(null);
   protected readonly observacoes = signal<readonly ObservacaoResumo[]>([]);
   protected readonly carregandoDetalhe = signal(false);
   protected readonly emCurso = signal<string | null>(null);
@@ -148,30 +154,43 @@ export class AdvogadoDemandas implements OnInit {
     void this.recarregar();
   }
 
-  protected async abrir(demanda: DemandaResumo): Promise<void> {
-    if (this.abertaId() === demanda.id) {
+  protected aberto(demandaId: string, secao: SecaoDaDemanda): boolean {
+    return this.abertaId() === demandaId && this.secaoAberta() === secao;
+  }
+
+  protected async abrir(
+    demanda: DemandaResumo,
+    secao: SecaoDaDemanda,
+  ): Promise<void> {
+    if (this.aberto(demanda.id, secao)) {
       this.abertaId.set(null);
+      this.secaoAberta.set(null);
       return;
     }
 
     this.abertaId.set(demanda.id);
+    this.secaoAberta.set(secao);
     this.carregandoDetalhe.set(true);
     this.falha.set(null);
     try {
       /*
-       * As duas chamadas passam pela conferencia de atribuicao no servidor. A da
-       * anamnese e a mais sensivel do sistema (arquitetura, secao 13): o
-       * controlador chama `obterDemanda` ANTES de ler a ficha, entao conhecer o
-       * id de um pedido nao basta para alcanca-la.
+       * As duas leituras passam pela conferencia de atribuicao no servidor. A
+       * ficha e a mais sensivel do sistema (arquitetura, secao 13): conhecer o
+       * id de um pedido nao basta para alcanca-la, e o que vem e a ficha DESTE
+       * pedido, so para leitura.
        */
-      const [anamnese, observacoes] = await Promise.all([
-        this.api.obterAnamneseDaDemanda(demanda.id),
-        this.api.listarObservacoesDaDemanda(demanda.id),
-      ]);
-      this.anamnese.set(anamnese);
-      this.observacoes.set(observacoes);
-      /* O servidor zerou o aviso na mesma leitura; a tela acompanha. */
-      this.avisos.marcarVisto(demanda.id);
+      if (secao === 'ficha') {
+        this.ficha.set(await this.api.obterFichaDaDemanda(demanda.id));
+      } else {
+        this.observacoes.set(
+          await this.api.listarObservacoesDaDemanda(demanda.id),
+        );
+        /*
+         * Bloco C: o servidor zerou o aviso na mesma leitura das observacoes;
+         * a tela acompanha. Abrir so a ficha nao conta como ter lido.
+         */
+        this.avisos.marcarVisto(demanda.id);
+      }
     } catch (erro) {
       this.falha.set(mensagemDoErro(erro));
     } finally {

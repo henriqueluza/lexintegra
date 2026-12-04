@@ -168,12 +168,43 @@ ajuste 13; só instrumenta, não muda comportamento)
 
 **Perguntas dos blocos seguintes, para levar ao escritório antes de cada um**
 
-- [ ] 🏢 **Bloco B (anamnese).** O que é a "anamnese inicial" a tirar da
-  página do advogado: o entregável com esse nome no Pacote 1 antigo, o botão
-  "Anamnese e observações", ou outra coisa (não existe etapa nem bloqueio no
-  fluxo)? A ficha hoje é uma por cliente (decisões 1.1): campos variáveis por
-  produto a tornam por pedido, é isso, e depende de PF ou PJ? Quais são os
-  campos fixos? O cliente só lê as respostas ou pode editar, e até quando?
+- [x] 🏢 **Bloco B (anamnese).** Respondido pelo escritório em 04/12/2026
+  (itens 3.1 a 3.5; emenda à decisão 1.1 de `docs/decisoes.md`): as perguntas
+  que mudam mudam **por serviço comprado**; os dez blocos atuais continuam para
+  todos e o administrador não os apaga; perguntas novas, o administrador cria
+  pelo painel (seis tipos); o cliente corrige **até o pedido ir para o
+  advogado**; o advogado só consulta, e o administrador continua lendo. O
+  Henrique decidiu uma ficha **por pedido**. Construído em
+  `feat/ficha-por-pedido`; o que depende de pessoa está logo abaixo.
+  - [ ] 🏢 **Confirmar as decisões tomadas sem resposta explícita** (a opção
+    mais conservadora, em cada caso): (1) devolver o pedido à fila **não
+    reabre** a ficha — fechou na primeira atribuição, fica fechada; (2) a
+    distribuição **não exige** a ficha preenchida — o administrador pode
+    distribuir antes, e a ficha fecha do mesmo jeito; (3) pergunta que vale
+    para vários serviços é **criada em cada produto** (não há biblioteca de
+    perguntas comuns); (4) os tetos: 20 perguntas por serviço, 200 caracteres
+    na pergunta, 10 opções de até 80, resposta longa de até 2000; (5) a
+    correção **sobrescreve** a ficha sem guardar a versão anterior (só conta
+    quantas vezes foi corrigida); (6) a parte fixa continua sendo sobre a
+    **empresa**, como antes (PF ou PJ não foi respondido; a pergunta que muda
+    para pessoa física entra como pergunta do serviço).
+  - [ ] 🏢 **Cadastrar as perguntas de cada serviço** em `/admin/produtos`
+    (nenhuma foi enviada no item 3.3; sem elas, a ficha de cada pedido é só a
+    parte fixa). Pergunta editada vale para compras **novas**.
+  - [ ] 👤 **Depois do deploy:** com um pedido real na fila, conferir que o
+    cartão diz "Falta a ficha deste serviço", que a ficha abre pré-preenchida,
+    que a gravação funciona e que, depois da distribuição, a correção é recusada
+    (a tela mostra "já foi encaminhado ao advogado") e o advogado vê a ficha em
+    **Ficha do cliente**. Os pedidos que já estavam com advogado no deploy
+    mostram a ficha por cliente antiga, marcada como tal.
+  - [ ] 👤 **Avisar os clientes com pedido na fila no deploy:** o cartão vai
+    pedir a ficha do pedido, mesmo para quem já preencheu a ficha por cliente
+    (ela vem pré-preenchida; basta conferir e enviar).
+  - [ ] 👤 **Referências visuais e capturas:** aprovar as novas
+    (`cliente-ficha-*`); regravar as que mudaram, uma tela por vez
+    (`scripts/visual.sh paineis --update-snapshots --workers 1 -g <tela>`,
+    lista no PR); apagar as órfãs `cliente-anamnese-*.png`; e gerar de novo
+    as capturas dos manuais (`pnpm capturas:manuais`).
 - [x] 🏢 **Bloco C (e-mails).** Respondido pelo escritório em 04/12/2026 e
   construído em `feat/avisos-pedido-e-documento`
   ([arquitetura 7.3.1](docs/arquitetura.md)):
@@ -213,7 +244,7 @@ ajuste 13; só instrumenta, não muda comportamento)
     `/admin/entregas`. Junto com o teste da URL assinada da lista 1.
   - [ ] 👤 **Conferir o aviso ativo:** uma observação do cliente acende o
     número no item **Demandas** do advogado em até um minuto, e abrir
-    **Anamnese e observações** apaga. Nenhum e-mail sai pela observação.
+    **Observações** da demanda apaga. Nenhum e-mail sai pela observação.
   - [ ] 👤 **Acompanhar o volume na primeira semana** em *Usage*, no painel do
     Resend: se passar de 50 por dia com frequência, o plano pago volta ao
     escritório.

@@ -186,6 +186,11 @@
         </div>
       </fieldset>
 
+      <!-- Bloco B: as perguntas da ficha que so este servico faz. -->
+      <app-perguntas-do-servico
+        [lista]="formulario.controls.perguntasDoServico"
+      />
+
       @if (falhaDoFormulario(); as mensagem) {
       <app-mensagem-erro variante="bloco">{{ mensagem }}</app-mensagem-erro>
       }

@@ -40,6 +40,8 @@ import {
   type ColunaTabela,
 } from '../../ui/tabela/tabela';
 import { mensagemDoErro } from '../erros';
+import { trocarPerguntas } from './formulario-perguntas';
+import { PerguntasDoServico } from './perguntas-do-servico';
 import {
   aplicarVisibilidade,
   campoDoServidor,
@@ -71,6 +73,7 @@ import {
     CelulaTabela,
     GrupoOpcoes,
     MensagemErro,
+    PerguntasDoServico,
     Selecao,
     Tabela,
   ],
@@ -223,6 +226,10 @@ export class AdminProdutos implements OnInit {
 
     this.trocarLista('entregaveis', produto.entregaveis);
     this.trocarLista('textosOrientativos', produto.textosOrientativos);
+    trocarPerguntas(
+      this.formulario.controls.perguntasDoServico,
+      produto.perguntasDoServico,
+    );
     this.formulario.patchValue(paraFormulario(produto));
   }
 
@@ -233,6 +240,7 @@ export class AdminProdutos implements OnInit {
     this.formulario.reset();
     this.trocarLista('entregaveis', ['']);
     this.trocarLista('textosOrientativos', []);
+    trocarPerguntas(this.formulario.controls.perguntasDoServico, []);
   }
 
   protected async salvar(): Promise<void> {

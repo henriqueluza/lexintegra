@@ -74,9 +74,9 @@ describe('esquemaNovoProduto', () => {
     expect(esquemaNovoProduto.parse({ ...VALIDO, parcelas: 1 }).parcelas).toBe(
       1,
     );
-    expect(
-      esquemaNovoProduto.parse({ ...VALIDO, parcelas: 12 }).parcelas,
-    ).toBe(12);
+    expect(esquemaNovoProduto.parse({ ...VALIDO, parcelas: 12 }).parcelas).toBe(
+      12,
+    );
   });
 
   it('aceita produto sem texto orientativo', () => {
@@ -128,9 +128,15 @@ describe('esquemaNovoProduto', () => {
     ['tipo de cobranca desconhecido', { tipoCobranca: 'recorrente' }],
     ['descricao detalhada ausente', { descricaoDetalhada: undefined }],
     ['descricao detalhada vazia', { descricaoDetalhada: '' }],
-    ['descricao detalhada so com espacos', { descricaoDetalhada: ' '.repeat(80) }],
+    [
+      'descricao detalhada so com espacos',
+      { descricaoDetalhada: ' '.repeat(80) },
+    ],
     ['descricao detalhada curta', { descricaoDetalhada: 'a'.repeat(19) }],
-    ['descricao detalhada acima do teto', { descricaoDetalhada: 'a'.repeat(5001) }],
+    [
+      'descricao detalhada acima do teto',
+      { descricaoDetalhada: 'a'.repeat(5001) },
+    ],
   ])('recusa %s', (_caso, alteracao) => {
     expect(
       esquemaNovoProduto.safeParse({ ...VALIDO, ...alteracao }).success,
@@ -204,7 +210,9 @@ describe('esquemaNovoProduto', () => {
     });
 
     expect(
-      (resultado.error?.issues ?? []).map((problema) => problema.path.join('.')),
+      (resultado.error?.issues ?? []).map((problema) =>
+        problema.path.join('.'),
+      ),
     ).toEqual(['parcelas']);
   });
 
@@ -324,7 +332,10 @@ describe('congelarProduto', () => {
   };
 
   it('copia os doze campos do produto', () => {
-    expect(congelarProduto(RESUMO)).toEqual(VALIDO);
+    expect(congelarProduto(RESUMO)).toEqual({
+      ...VALIDO,
+      perguntasDoServico: [],
+    });
   });
 
   /**

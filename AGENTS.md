@@ -19,7 +19,7 @@ contornar uma restrição de seu ambiente.
 - `data-direcao="catedra"` (público) e `"pauta"` (painéis) **ficaram**: agora a diferença é de densidade e escala, não de paleta. Superfícies de marca (vinho profundo, dourado, brilho do hero) são tokens comuns em `:root` de `semanticos.css` (`--marca-*`, `--dourado-*`, `--hero-*`, `--sombra-*`, `--raio-*`). Componente continua lendo só semântico.
 - Landing única em `/`, com uma fotografia só; `/todas-as-imagens` e `/com-movimento` redirecionam para `/`. Cadastro inicial em `/cadastro`, catálogo em `/servicos` (com busca local), carrinho em `/carrinho`, checkout em `/checkout`, login em `/entrar`. As quatro páginas de acesso usam `shell/moldura-acesso`.
 - Cadastro inicial continua sendo liberação do catálogo. Desde 07/10/2026, quem já fez o pré-cadastro pode solicitar uma senha antes da compra pelo fluxo de recuperação (emenda ADR-07). A ficha inicial continua obrigatória somente após a compra.
-- Painéis: menu lateral com ícones (`shell/shell-autenticada`), barra de topo com a pessoa, `ui/resumo` com os números do topo. **O cliente ganhou menu** (pedidos, contratar, ficha), sem item de agendamento: a reunião continua dentro do cartão.
+- Painéis: menu lateral com ícones (`shell/shell-autenticada`), barra de topo com a pessoa, `ui/resumo` com os números do topo. **O cliente ganhou menu** (pedidos e contratar; o item da ficha saiu no Bloco B do lote de novembro, porque a ficha passou a ser por pedido), sem item de agendamento: a reunião e a ficha continuam dentro do cartão.
 - Os exemplos de serviço da home não afirmam número nem popularidade — o catálogo real nasce vazio e é o escritório que o preenche (há teste).
 - Termos são minutas versionadas, sujeitas à revisão jurídica. A ficha definitiva (`definitiva-v1`) está construída.
 - Sem animação na hero. Underline da navbar e respostas do FAQ têm transições com respeito a movimento reduzido. Nenhuma landing acessa a API.
@@ -146,6 +146,22 @@ trilha, sem migração. As duas rotas são as primeiras **leituras auditadas**
 (`registrarConsulta`, esperada antes da resposta). Teto de 200 pedidos por
 carga, sem índice novo.
 
+**A ficha é por pedido** (lote de novembro, Bloco B, branch
+`feat/ficha-por-pedido`; respostas do escritório de 04/12/2026, emenda à
+decisão 1.1). Cada pedido tem `pedidos/{id}/ficha/atual`
+(`apps/api/src/fichas/`): a **parte fixa** (os dez blocos de `shared/anamnese`,
+código que o administrador não apaga), pré-preenchida com a última ficha do
+cliente, mais as **perguntas do serviço**, que o administrador cria no produto
+(`perguntasDoServico`, seis tipos) e o checkout **congela no snapshot** — leia
+com `perguntasDoServicoDe`, nunca o campo cru. O cliente corrige até o pedido
+ser **atribuído**: `atribuir` grava `fichaFechadaEm` na mesma transação, e
+devolver à fila **não reabre**; a regra é `motivoDaFichaFechada`
+(`shared/ficha-do-pedido`), conferida dentro da transação que grava. Advogado
+e administrador só leem. O guard `exigirAnamnese`, o item "Ficha inicial" do
+menu, `POST /api/anamnese` e `GET .../anamnese` do advogado saíram; a ficha por
+cliente (`definitiva-v1`) não é mais escrita e aparece, marcada, nos pedidos
+sem ficha própria. Grupo `fichas` no mapa LGPD.
+
 **Documentação completa:** o índice é [`docs/README.md`](docs/README.md)
 (caminho principal, arquitetura em uma página, todos os documentos). Entrega em
 `docs/entrega/` (operação com os modos e como desligar cada um, credenciais,
@@ -209,7 +225,7 @@ apps/web/          Angular 22, pré-renderização estática das rotas públicas
   src/app/paginas/landing/ home publica; TODO o texto em textos.ts
   src/app/paginas/checkout/ rota publica: QR do PIX, redirecionamento do cartao, polling
   src/app/paginas/cliente-pedidos/ um cartao por pedido; a reuniao e o cancelamento vivem dentro dele
-  src/app/paginas/cliente-anamnese/ ficha inicial definitiva, montada de shared/anamnese
+  src/app/paginas/cliente-ficha/ ficha do pedido: parte fixa de shared/anamnese mais as perguntas do servico
   src/app/paginas/admin-estornos/ estornos pendentes de devolucao manual
   src/app/paginas/advogado-demandas/ so o que foi distribuido
   src/app/paginas/advogado-disponibilidade/ grade semanal (ADR-06)
@@ -240,7 +256,7 @@ apps/api/          NestJS 12 (ESM-only), prefixo global /api
   src/auditoria/    log de auditoria das ações administrativas (B2), append-only
   src/andamento/    o admin lê o andamento dos advogados; só GET, com leitura auditada
   src/estornos/     estorno do admin, manual ou integral via outbox
-  src/anamnese/      ficha inicial (definitiva-v1); uma por cliente, sem reescrita
+  src/fichas/       ficha por pedido; corrigivel ate a atribuicao, depois so leitura
   src/entregaveis/  máquina de estados do ADR-11 e a trilha de transições
   src/reunioes/     agendamento, remarcacao, cancelamento e iCalendar
   src/reunioes/sala/ porta da sala do Teams, adaptador falso e a trava de modo
