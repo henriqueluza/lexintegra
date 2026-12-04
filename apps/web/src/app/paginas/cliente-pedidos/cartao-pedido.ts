@@ -105,8 +105,10 @@ export class CartaoPedidoComponent {
     return ficha.editavel && !ficha.preenchida;
   }
 
-  protected rotaDaFicha(): string[] {
-    return ['/painel/pedidos', this.pedido().id, 'ficha'];
+  protected readonly rotaDaFicha = '/painel/ficha';
+
+  protected consultaDaFicha(): { pedido: string } {
+    return { pedido: this.pedido().id };
   }
 
   /** A quantidade do snapshot decide, nao o tipo: ha avulso com uma reuniao. */

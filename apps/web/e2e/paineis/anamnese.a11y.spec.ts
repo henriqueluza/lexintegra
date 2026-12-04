@@ -34,7 +34,7 @@ test('a ficha de anamnese passa no axe, vazia e com os erros', async ({
   page,
 }) => {
   await entrar(page, CONTAS.cliente);
-  await page.goto('/painel/pedidos/clara-parecer/ficha');
+  await page.goto('/painel/ficha?pedido=clara-parecer');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Ficha do pedido' }),
   ).toBeVisible();

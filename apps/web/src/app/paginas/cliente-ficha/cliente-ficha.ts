@@ -85,7 +85,7 @@ export const AVISO_JANELA =
 export class ClienteFicha implements OnInit {
   private readonly api = inject(ApiClienteService);
   private readonly pedidoId =
-    inject(ActivatedRoute).snapshot.paramMap.get('pedidoId') ?? '';
+    inject(ActivatedRoute).snapshot.queryParamMap.get('pedido') ?? '';
 
   protected readonly aviso = AVISO_FICHA;
   protected readonly avisoJanela = AVISO_JANELA;

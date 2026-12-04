@@ -42,7 +42,7 @@ const TELAS = [
   { nome: 'cliente-pedidos', rota: '/painel', conta: CONTAS.cliente },
   {
     nome: 'cliente-ficha',
-    rota: '/painel/pedidos/clara-parecer/ficha',
+    rota: '/painel/ficha?pedido=clara-parecer',
     conta: CONTAS.cliente,
   },
   {

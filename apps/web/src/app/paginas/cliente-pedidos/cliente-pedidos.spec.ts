@@ -233,9 +233,9 @@ describe('ClientePedidos', () => {
       ...fixture.nativeElement.querySelectorAll('.cartao-pedido__ficha-link'),
     ] as HTMLAnchorElement[];
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/painel/pedidos/p1/ficha',
-      '/painel/pedidos/p2/ficha',
-      '/painel/pedidos/p3/ficha',
+      '/painel/ficha?pedido=p1',
+      '/painel/ficha?pedido=p2',
+      '/painel/ficha?pedido=p3',
     ]);
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       'Preencher a ficha deste serviço',

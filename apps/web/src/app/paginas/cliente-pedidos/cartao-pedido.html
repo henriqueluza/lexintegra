@@ -27,13 +27,21 @@
   @if (fichaPendente()) {
   <p class="cartao-pedido__ficha cartao-pedido__ficha--pendente" role="status">
     <span>Falta a ficha deste serviço.</span>
-    <a class="cartao-pedido__ficha-link" [routerLink]="rotaDaFicha()">
+    <a
+      class="cartao-pedido__ficha-link"
+      [routerLink]="rotaDaFicha"
+      [queryParams]="consultaDaFicha()"
+    >
       Preencher a ficha deste serviço
     </a>
   </p>
   } @else {
   <p class="cartao-pedido__ficha">
-    <a class="cartao-pedido__ficha-link" [routerLink]="rotaDaFicha()">
+    <a
+      class="cartao-pedido__ficha-link"
+      [routerLink]="rotaDaFicha"
+      [queryParams]="consultaDaFicha()"
+    >
       {{ pedido().ficha.editavel ? 'Ver ou corrigir a ficha' : 'Ver ficha' }}
     </a>
   </p>

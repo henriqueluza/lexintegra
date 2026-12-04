@@ -76,7 +76,7 @@ async function montar(
       {
         provide: ActivatedRoute,
         useValue: {
-          snapshot: { paramMap: convertToParamMap({ pedidoId: 'p1' }) },
+          snapshot: { queryParamMap: convertToParamMap({ pedido: 'p1' }) },
         },
       },
       {

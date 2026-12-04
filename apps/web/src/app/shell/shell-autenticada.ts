@@ -19,7 +19,7 @@ interface ItemDeMenu {
   readonly icone: NomeIcone;
   /** Primeiro item de um grupo que merece separacao visual. */
   readonly grupo?: string;
-  /** `/painel` casaria com `/painel/pedidos/...` sem isto. */
+  /** `/painel` casaria com `/painel/ficha` sem isto. */
   readonly exata?: boolean;
 }
 

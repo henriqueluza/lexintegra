@@ -156,12 +156,17 @@ export const routes: Routes = [
         title: 'Meus pedidos — LexIntegra',
       },
       /*
-       * Bloco B do lote de novembro: a ficha e POR PEDIDO, e por isso vive sob
-       * o pedido, como a reuniao vive dentro do cartao. A tela e uma so para
-       * preencher, ver e corrigir; a API diz se a janela esta aberta.
+       * Bloco B do lote de novembro: a ficha e POR PEDIDO, e o pedido vai na
+       * query (`/painel/ficha?pedido=...`). A tela e uma so para preencher, ver
+       * e corrigir; a API diz se a janela esta aberta.
+       *
+       * QUERY E NAO PARAMETRO DE ROTA: o build pre-renderiza toda rota
+       * (`app.routes.server.ts`, ADR-09), e rota com parametro exigiria listar
+       * os ids no build — ou cair no `index.html` da home, que a hidratacao
+       * nao casaria com esta tela.
        */
       {
-        path: 'pedidos/:pedidoId/ficha',
+        path: 'ficha',
         loadComponent: () =>
           import('./paginas/cliente-ficha/cliente-ficha').then(
             (m) => m.ClienteFicha,

@@ -186,7 +186,7 @@ describe('rotas', () => {
    * `ConsultaPedidosService.listarDoCliente` consulta por `clienteId`.
    */
   /**
-   * Bloco B do lote de novembro: a ficha e DO PEDIDO, vive sob o pedido e
+   * Bloco B do lote de novembro: a ficha e DO PEDIDO (o id vai na query) e
    * herda o guard de perfil da arvore. Os pedidos nao a exigem mais na porta:
    * a pendencia esta no cartao de cada pedido. O endereco antigo da ficha por
    * cliente leva aos pedidos.
@@ -195,7 +195,7 @@ describe('rotas', () => {
     const cliente = routes.find((r) => r.path === 'painel');
 
     expect(
-      cliente?.children?.some((f) => f.path === 'pedidos/:pedidoId/ficha'),
+      cliente?.children?.some((f) => f.path === 'ficha'),
     ).toBe(true);
     expect(
       cliente?.children?.find((f) => f.path === 'anamnese')?.redirectTo,

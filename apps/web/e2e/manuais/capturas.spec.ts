@@ -215,7 +215,7 @@ test('cliente: cadastro, compra e acesso', async ({ page }) => {
     .getByRole('link', { name: 'Preencher a ficha deste serviço' })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/ficha$/);
+  await expect(page).toHaveURL(/\/painel\/ficha\?pedido=/);
   await expect(page.getByRole('heading').first()).toBeVisible();
   await capturar(page, 'cliente-10-ficha-inicial');
 
