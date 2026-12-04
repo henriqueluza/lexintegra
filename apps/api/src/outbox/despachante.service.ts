@@ -14,6 +14,10 @@ import {
   mensagemDeAcesso,
 } from '../email/textos-de-acesso.js';
 import { descreverErro } from '../email/redigir.js';
+import {
+  mensagemDeDocumentoDisponivel,
+  mensagemDePedidoNovo,
+} from '../email/textos-de-aviso.js';
 import { traceIdDe } from '../observabilidade/rastreio.js';
 import { ALERTAS, type CanalDeAlerta } from '../alertas/alerta.js';
 import {
@@ -432,6 +436,31 @@ export class DespachanteOutbox {
           registro.tipo,
           await this.linkDeSenha(usuario.email),
         ),
+      };
+    }
+
+    /*
+     * Os dois avisos do Bloco C (04/12/2026). O que o texto precisa ja esta no
+     * registro — o resumo da compra, o nome do servico —, e sem ele a entrega
+     * FALHA em vez de mandar um aviso vazio: o painel de entregas mostra o
+     * registro, e o reenvio manual existe para isso.
+     */
+    if (registro.tipo === 'pedido-novo') {
+      if (registro.compra === undefined) {
+        throw new Error('registro de pedido novo sem o resumo da compra');
+      }
+      return {
+        para,
+        ...mensagemDePedidoNovo(registro.compra, urlDaAplicacao()),
+      };
+    }
+    if (registro.tipo === 'documento-disponivel') {
+      if (registro.documento === undefined) {
+        throw new Error('registro de documento disponivel sem referencia');
+      }
+      return {
+        para,
+        ...mensagemDeDocumentoDisponivel(registro.documento, urlDaAplicacao()),
       };
     }
 

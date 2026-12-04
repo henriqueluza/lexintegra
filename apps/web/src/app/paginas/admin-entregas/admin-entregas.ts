@@ -46,6 +46,8 @@ const ROTULO_DO_TIPO: Readonly<Record<string, string>> = {
   'acesso-advogado-atualizado': 'Novo acesso do advogado',
   'convite-administrador': 'Convite de administrador',
   'aviso-eliminacao-titular': 'Aviso de eliminação de dados (LGPD)',
+  'pedido-novo': 'Aviso de pedido novo',
+  'documento-disponivel': 'Aviso de documento disponível',
 };
 
 /**

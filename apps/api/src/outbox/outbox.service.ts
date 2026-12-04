@@ -118,6 +118,10 @@ export class OutboxService {
       ...(evento.solicitacao === undefined
         ? {}
         : { solicitacao: evento.solicitacao }),
+      ...(evento.compra === undefined ? {} : { compra: evento.compra }),
+      ...(evento.documento === undefined
+        ? {}
+        : { documento: evento.documento }),
       ...(rastreio === undefined ? {} : { rastreio }),
       /* Estacionado nao anda sozinho: ver `ESTADOS_ENTREGA` em `shared`. */
       estado: opcoes.estacionar === true ? 'estacionado' : 'pendente',
