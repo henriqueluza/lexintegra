@@ -136,11 +136,22 @@ export class DistribuicaoService {
        */
       await this.exigirSemReuniaoFutura(transacao, pedidoId);
 
+      /*
+       * Bloco B: a atribuicao FECHA a ficha do pedido (resposta 3.4 do
+       * escritorio). Na mesma transacao, e so na primeira vez: a ficha le o
+       * pedido dentro da propria transacao, entao gravar a ficha e atribuir
+       * nao se cruzam. `remover` nao apaga o campo.
+       */
+      const fichaJaFechada =
+        (pedido.data() as DocumentoPedido).fichaFechadaEm !== undefined;
       transacao.update(referencia, {
         advogadoId,
         distribuido: true,
         atribuidoEm: FieldValue.serverTimestamp(),
         atribuidoPor: adminUid,
+        ...(fichaJaFechada
+          ? {}
+          : { fichaFechadaEm: FieldValue.serverTimestamp() }),
       });
 
       return {

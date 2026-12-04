@@ -181,10 +181,13 @@ export const esquemaProduto = z.object({
   /*
    * As perguntas da ficha que sao DESTE servico (Bloco B, item 3.1 das
    * respostas de 04/12/2026). A parte fixa da ficha nao esta aqui: ela e
-   * codigo (`anamnese-blocos*.ts`) e o administrador nao a apaga. O padrao
-   * vazio e o produto e o snapshot anteriores ao campo.
+   * codigo (`anamnese-blocos*.ts`) e o administrador nao a apaga.
+   *
+   * OPCIONAL, e nao `default([])`: ausente e o produto e o snapshot anteriores
+   * ao campo, e quem le usa `perguntasDoServicoDe`. `congelarProduto` sempre a
+   * escreve, entao todo snapshot novo e todo produto salvo a tem.
    */
-  perguntasDoServico: esquemaPerguntasDoServico.default([]),
+  perguntasDoServico: esquemaPerguntasDoServico.optional(),
 });
 
 /**

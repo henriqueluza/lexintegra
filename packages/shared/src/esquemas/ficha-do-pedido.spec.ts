@@ -146,7 +146,7 @@ describe('o produto e o snapshot', () => {
   };
 
   it('produto anterior ao campo le sem perguntas', () => {
-    expect(esquemaProduto.parse(PRODUTO).perguntasDoServico).toEqual([]);
+    expect(esquemaProduto.parse(PRODUTO).perguntasDoServico).toBeUndefined();
     expect(congelarProduto(PRODUTO).perguntasDoServico).toEqual([]);
   });
 

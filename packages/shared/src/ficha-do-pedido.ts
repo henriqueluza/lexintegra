@@ -26,7 +26,6 @@
 import {
   BLOCOS_ANAMNESE,
   TETO_TEXTO_CURTO,
-  TETO_TEXTO_LONGO,
   camposDaPergunta,
 } from './anamnese.js';
 import type { FichaAnamnese, SituacaoAnamnese } from './anamnese-tipos.js';
@@ -64,6 +63,11 @@ export const TETO_PERGUNTAS_DO_SERVICO = 20;
 export const TETO_TEXTO_DA_PERGUNTA = 200;
 export const TETO_OPCOES_DA_PERGUNTA = 10;
 export const TETO_TEXTO_DA_OPCAO = 80;
+/*
+ * Metade do texto longo da parte fixa: vinte respostas longas mais a parte fixa
+ * inteira precisam caber no corpo de uma requisicao (100 kB do Express).
+ */
+export const TETO_RESPOSTA_LONGA_DO_SERVICO = 2000;
 /** O id e gerado pela tela e so precisa ser unico dentro do produto. */
 export const FORMATO_ID_DA_PERGUNTA = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
@@ -202,7 +206,8 @@ const CONFERENCIAS: Readonly<
   >
 > = {
   texto: (_pergunta, valor) => erroDoTexto(valor, TETO_TEXTO_CURTO),
-  textoLongo: (_pergunta, valor) => erroDoTexto(valor, TETO_TEXTO_LONGO),
+  textoLongo: (_pergunta, valor) =>
+    erroDoTexto(valor, TETO_RESPOSTA_LONGA_DO_SERVICO),
   unica: erroDaUnica,
   multipla: erroDaMultipla,
   data: (_pergunta, valor) =>

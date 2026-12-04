@@ -3,6 +3,7 @@ import {
   FORMATO_ID_DA_PERGUNTA,
   TETO_OPCOES_DA_PERGUNTA,
   TETO_PERGUNTAS_DO_SERVICO,
+  TETO_RESPOSTA_LONGA_DO_SERVICO,
   TETO_TEXTO_DA_OPCAO,
   TETO_TEXTO_DA_PERGUNTA,
   TIPOS_PERGUNTA_DO_SERVICO,
@@ -12,7 +13,6 @@ import {
   type CorpoFichaDoPedido,
   type PerguntaDoServico,
 } from '../ficha-do-pedido.js';
-import { TETO_TEXTO_LONGO } from '../anamnese.js';
 import { esquemaAnamnese } from './anamnese.js';
 
 /**
@@ -108,7 +108,7 @@ const formaDasRespostas = z
   .record(
     z.string().max(40),
     z.union([
-      z.string().max(TETO_TEXTO_LONGO + 100),
+      z.string().max(TETO_RESPOSTA_LONGA_DO_SERVICO + 100),
       z.array(z.string().max(TETO_TEXTO_DA_OPCAO)).max(TETO_OPCOES_DA_PERGUNTA),
     ]),
   )

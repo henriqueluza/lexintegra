@@ -107,8 +107,8 @@ describe('erroDaResposta', () => {
     expect(erroDaResposta(pergunta('texto'), 'a'.repeat(201))).toBe(
       'Resposta muito longa.',
     );
-    expect(erroDaResposta(pergunta('textoLongo'), 'a'.repeat(4000))).toBeNull();
-    expect(erroDaResposta(pergunta('textoLongo'), 'a'.repeat(4001))).toBe(
+    expect(erroDaResposta(pergunta('textoLongo'), 'a'.repeat(2000))).toBeNull();
+    expect(erroDaResposta(pergunta('textoLongo'), 'a'.repeat(2001))).toBe(
       'Resposta muito longa.',
     );
   });

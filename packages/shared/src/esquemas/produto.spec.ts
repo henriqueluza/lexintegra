@@ -23,7 +23,6 @@ const VALIDO: NovoProduto = {
   tipoCobranca: 'assinatura',
   descricaoDetalhada:
     'Levantamos os contratos vigentes, apontamos os riscos e indicamos o que corrigir primeiro.',
-  perguntasDoServico: [],
 };
 
 describe('esquemaNovoProduto', () => {
@@ -338,7 +337,10 @@ describe('congelarProduto', () => {
   };
 
   it('copia os doze campos do produto', () => {
-    expect(congelarProduto(RESUMO)).toEqual(VALIDO);
+    expect(congelarProduto(RESUMO)).toEqual({
+      ...VALIDO,
+      perguntasDoServico: [],
+    });
   });
 
   /**

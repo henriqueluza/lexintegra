@@ -198,39 +198,53 @@ describe('compra completa (criterio de aceite da Etapa 8)', () => {
       const idToken = String(entrada['idToken']);
       expect(idToken.length).toBeGreaterThan(20);
 
-      /* 7. A ficha inicial e exigida, e depois de enviada, esta preenchida. */
+      /* 7. A area do cliente mostra os dois cartoes, ativos, cada um com a
+       *    ficha DO PEDIDO por preencher (Bloco B: uma ficha por pedido). */
       const autenticado = (
-        metodo: 'get' | 'post',
+        metodo: 'get' | 'put',
         caminho: string,
       ): request.Test =>
         http()[metodo](caminho).set('Authorization', `Bearer ${idToken}`);
 
-      expect(
-        (await autenticado('get', '/api/anamnese/situacao').expect(200)).body,
-      ).toMatchObject({
-        preenchida: false,
-        /* O telefone so existe no pre-cadastro: o checkout nao o pede. */
-        preenchimento: { telefone: '61990000000' },
-      });
-      await autenticado('post', '/api/anamnese')
-        .send({ respostas: { cnpj: '12345' } })
-        .expect(400);
-      await autenticado('post', '/api/anamnese')
-        .send({ respostas: respostasMinimasDaFicha() })
-        .expect(201);
-      expect(
-        (await autenticado('get', '/api/anamnese/situacao').expect(200)).body,
-      ).toMatchObject({ preenchida: true });
-
-      /* 8. A area do cliente mostra os dois cartoes, ativos. */
       const { body: cartoes } = await autenticado('get', '/api/pedidos').expect(
         200,
       );
+      const lidos = cartoes as {
+        id: string;
+        snapshot: { nome: string };
+        situacao: string;
+        ficha: { preenchida: boolean; editavel: boolean };
+      }[];
       expect(
-        (cartoes as { snapshot: { nome: string }; situacao: string }[])
-          .map((c) => `${c.snapshot.nome}:${c.situacao}`)
-          .sort(),
+        lidos.map((c) => `${c.snapshot.nome}:${c.situacao}`).sort(),
       ).toEqual([`${PARECER.nome}:ativo`, `${CONTRATO.nome}:ativo`]);
+      expect(lidos.map((c) => c.ficha)).toEqual([
+        { preenchida: false, editavel: true },
+        { preenchida: false, editavel: true },
+      ]);
+
+      /* 8. A ficha do pedido: aberta, com o telefone do pre-cadastro. */
+      const caminho = `/api/pedidos/${lidos[0].id}/ficha`;
+      expect(
+        (await autenticado('get', caminho).expect(200)).body,
+      ).toMatchObject({
+        motivo: null,
+        respostas: null,
+        /* O telefone so existe no pre-cadastro: o checkout nao o pede. */
+        preenchimento: { telefone: '61990000000' },
+      });
+      await autenticado('put', caminho)
+        .send({ fixa: { respostas: { cnpj: '12345' } } })
+        .expect(400);
+      await autenticado('put', caminho)
+        .send({ fixa: { respostas: respostasMinimasDaFicha() }, servico: {} })
+        .expect(200);
+      const { body: depois } = await autenticado('get', '/api/pedidos').expect(
+        200,
+      );
+      expect(
+        (depois as typeof lidos).find((c) => c.id === lidos[0].id)?.ficha,
+      ).toEqual({ preenchida: true, editavel: true });
     },
   );
 });
@@ -283,11 +297,12 @@ async function criarSenhaAntesDaCompra(liberacao: {
     returnSecureToken: true,
   });
   const bearer = `Bearer ${String(entrada['idToken'])}`;
-  const situacao = await http()
-    .get('/api/anamnese/situacao')
+  /* Antes da compra nao ha pedido, e por isso nao ha ficha a preencher. */
+  const pedidos = await http()
+    .get('/api/pedidos')
     .set('Authorization', bearer)
     .expect(200);
-  expect(situacao.body).toMatchObject({ exigida: false, preenchida: false });
+  expect(pedidos.body).toEqual([]);
   const renovacao = await http()
     .post('/api/catalogo/acesso')
     .set('Authorization', bearer)
