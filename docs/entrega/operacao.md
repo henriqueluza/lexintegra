@@ -308,6 +308,30 @@ arquivado lá.
    recorrente). Ver
    [`runbooks/entrega-de-email-falhando.md`](../runbooks/entrega-de-email-falhando.md).
 
+**A conta do volume com os avisos do Bloco C** (lote de novembro, respostas do
+escritório de 04/12/2026). Desde o Bloco C, cada **compra** paga manda um
+`pedido-novo` a **cada administrador ativo** (um por compra, não por pedido), e
+cada **versão** de arquivo do advogado liberada pela verificação manda um
+`documento-disponivel` ao cliente. Mensagem do cliente **não** gera e-mail
+(resposta 4.5). Com o volume informado — 5 a 10 compras por dia hoje, cerca de
+6 daqui a seis meses, uns 20 pedidos em andamento —, o pior dia de hoje fica
+assim:
+
+| Origem | Por dia | Conta |
+|---|---|---|
+| `pedido-novo` | 10 a 20 | 10 compras × 1 ou 2 administradores ativos |
+| `acesso-cliente` | até 10 | só na primeira compra de cada cliente |
+| `documento-disponivel` | até 10 | estimativa: 20 pedidos, cerca de 2 versões cada, entregues em duas semanas, com pico |
+| Convites e cancelamentos de reunião | 6 a 12 | 2 por reunião marcada, mais 2 por remarcação ou cancelamento |
+| Senha (redefinição, advogado, administrador) | até 5 | eventual |
+| **Total** | **41 a 57** | abaixo de 100, e **acima da metade do teto** no pico com dois administradores |
+
+Cada administrador a mais soma até 10 e-mails no pior dia. Se o uso diário
+passar de 50 com frequência (o painel do Resend mostra em *Usage*), a
+contratação do plano pago volta à mesa do escritório. Os números de
+`documento-disponivel` e de reunião são estimativas, e a primeira semana depois
+do deploy as confirma (CHECKLIST, Bloco C).
+
 **Voltar atrás:** para o remetente ou o reply-to, reverta o commit do passo 4.
 Para a chave, reabilite a versão antiga (`gcloud secrets versions enable`),
 desative a nova e publique uma revisão — só funciona enquanto a chave antiga

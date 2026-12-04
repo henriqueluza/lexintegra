@@ -112,6 +112,20 @@ se a API renomear um deles. **A tela ainda não se atualiza sozinha** quando o
 arquivo é liberado: é o primeiro candidato a "lentidão percebida", e a correção
 vem depois da medição.
 
+**Avisos do Bloco C** (lote de novembro, respostas de 04/12/2026, branch
+`feat/avisos-pedido-e-documento`, arquitetura 7.3.1). Dois eventos novos no
+outbox: **`pedido-novo`**, um por compra e por administrador **ativo** em
+`administradores/`, na transação da confirmação (o primeiro administrador só
+tem documento depois de abrir `/admin/administradores`; sem nenhum, a compra
+confirma e o log avisa); e **`documento-disponivel`**, ao cliente, na
+**transação** que grava `limpo` no arquivo do advogado (chave por pedido,
+entregável e versão; o anexo do cliente não avisa). **Mensagem não gera
+e-mail**: o pedido guarda `observacoesNaoVistas`/`temObservacaoNaoVista`, a
+lista do advogado atribuído zera na mesma transação que lê, a distribuição
+para outro advogado reconta, e `GET /api/advogado/avisos` (só `GET`) alimenta
+o número no menu e no cartão, consultado a cada minuto com a aba visível.
+Nada foi migrado: mensagem anterior ao deploy não acende o aviso.
+
 **O administrador vê o andamento dos advogados** (lote de novembro, ajuste 5,
 branch `feat/admin-visao-advogados`): `/admin/andamento`, sobre
 `GET /api/admin/andamento` e `.../pedidos/{id}` (`apps/api/src/andamento/`).
