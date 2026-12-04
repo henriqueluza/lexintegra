@@ -42,10 +42,11 @@ na linha do produto.
 | **Parcelas no cartão** | Só em **assinatura**: de 1 a 12, e 1 é "só à vista". O catálogo anuncia a parcela ("6x de R$ 533,33") e a página do AbacatePay oferece **no máximo** esse número. Em serviço avulso o campo some: é sempre à vista. Se o cliente puser uma assinatura e um serviço avulso no mesmo carrinho, a compra inteira vai à vista, e o carrinho avisa |
 | **Entregáveis** | Cada item vira um documento próprio no pedido, com estado e revisões. Pelo menos um, até 60 |
 | Textos orientativos | Dicas que o cliente lê no cartão do pedido. Opcionais |
+| **Perguntas da ficha deste serviço** | As perguntas que só quem comprar este serviço responde, na ficha do pedido. Para cada uma: o texto, o **tipo de resposta** (texto curto, texto longo, uma opção entre várias, várias opções, data, sim e não), as **opções** (uma por linha, de 2 a 10, só nos tipos de marcar) e se é **obrigatória**. **Subir** e **Descer** mudam a ordem; **Remover** tira a pergunta. Até 20 por serviço. Os dez blocos sobre a empresa valem para todos os serviços e não aparecem aqui: não podem ser apagados pelo painel. Uma pergunta que valha para vários serviços é cadastrada em cada um |
 
 **O que for salvo vale só para compras novas.** Pedidos já comprados mantêm as
-condições da compra (preço, reuniões, revisões, entregáveis, tipo de cobrança
-e descrição detalhada).
+condições da compra (preço, reuniões, revisões, entregáveis, tipo de cobrança,
+descrição detalhada e as perguntas da ficha).
 
 **Produto marcado "Sem tipo" na lista.** É um produto cadastrado antes de
 novembro de 2026, ainda sem tipo de cobrança nem descrição detalhada. Ele
@@ -90,6 +91,11 @@ a poder marcar reuniões.
 Trocar o advogado de um pedido com reunião futura marcada é recusado: cancele
 a reunião antes.
 
+**Ver ficha**, ao lado do nome do produto, abre a ficha do pedido, só para
+leitura. **Distribuir fecha a ficha:** a partir daí o cliente não corrige mais,
+e devolver o pedido à fila não a reabre. Se a ficha ainda não foi preenchida, a
+distribuição não é impedida, mas o advogado recebe o pedido sem ela.
+
 ### Andamento: o que cada advogado tem em mãos
 
 Em **Andamento** (`/admin/andamento`) há uma linha por entregável de cada
@@ -125,9 +131,9 @@ ficam no log de auditoria, com quem consultou.
 
 Em **Clientes** (`/admin/clientes`), busque por nome ou e-mail e filtre por
 produto contratado. A lista mostra nome, e-mail e produtos contratados. A
-**ficha inicial** do cliente aparece para o advogado do pedido, em
-**Demandas**; para o administrador, ela não tem tela (só a rota
-`GET /api/admin/clientes/{uid}/anamnese`, [`operacao.md`](../entrega/operacao.md), seção 8).
+ficha de cada pedido se abre em **Distribuição**, no botão **Ver ficha**. A
+ficha inicial por cliente, de antes da ficha por pedido, continua na rota
+`GET /api/admin/clientes/{uid}/anamnese` ([`operacao.md`](../entrega/operacao.md), seção 8).
 
 ![Clientes](imagens/admin-04-clientes.png)
 
