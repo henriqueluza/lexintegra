@@ -209,9 +209,9 @@ test.describe('regressao visual dos paineis', () => {
   });
 
   /**
-   * O FORMULARIO DE PRODUTO EM "SERVICO AVULSO" (ajustes 9 e 11): as parcelas
-   * somem (avulso e sempre a vista) e os tres campos de reuniao ficam atras de
-   * "Inclui reuniao". A captura de `admin-produtos` acima e a do formulario
+   * O FORMULARIO DE PRODUTO EM "SERVICO AVULSO" (ajustes 9 e 11): os tres
+   * campos de reuniao ficam atras de "Inclui reuniao", e desde 04/12/2026 as
+   * parcelas continuam visiveis (avulso tambem parcela). A captura de `admin-produtos` acima e a do formulario
    * antes de escolher o tipo.
    */
   test('admin-produtos-avulso', async ({ page }) => {
@@ -229,7 +229,7 @@ test.describe('regressao visual dos paineis', () => {
         timeout: 500,
       });
     }).toPass({ timeout: 15_000 });
-    await expect(page.getByLabel(/Parcelas/)).toHaveCount(0);
+    await expect(page.getByLabel(/Parcelas/)).toHaveCount(1);
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(
       () =>
