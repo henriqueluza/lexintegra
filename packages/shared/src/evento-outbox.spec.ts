@@ -12,7 +12,7 @@ describe('vocabulario do outbox', () => {
    * correspondente no despachante produz registro que nunca sai — este teste
    * obriga quem acrescenta a passar por aqui.
    */
-  it('tem exatamente os quinze tipos de evento que o despachante entrega', () => {
+  it('tem exatamente os dezessete tipos de evento que o despachante entrega', () => {
     expect(TIPOS_EVENTO).toEqual([
       'definir-senha',
       'redefinir-senha',
@@ -29,6 +29,8 @@ describe('vocabulario do outbox', () => {
       'acesso-advogado-atualizado',
       'convite-administrador',
       'aviso-eliminacao-titular',
+      'pedido-novo',
+      'documento-disponivel',
     ]);
   });
 

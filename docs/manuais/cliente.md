@@ -135,7 +135,8 @@ documentos) fica **dentro do cartão dele**.
 No cartão, clique em **Observações e arquivos**.
 
 - **Nova observação:** escreva e clique em **Enviar observação**. O escritório
-  vê e pode responder.
+  vê e pode responder. O advogado é avisado dentro da plataforma; observações
+  não geram e-mail.
 - **Arquivos de apoio:** clique em **Escolher arquivos**, selecione e clique
   em **Anexar ao pedido**. Limites:
   - **JPG ou PDF**;
@@ -210,7 +211,10 @@ saldo, e você recebe um e-mail convidando a marcar outro horário.
 ## 9. Receber o documento, pedir revisão e confirmar
 
 Quando o advogado envia um documento, ele passa por verificação de segurança
-("Arquivo em verificação de segurança") e, em seguida, aparece no cartão:
+("Arquivo em verificação de segurança") e, em seguida, aparece no cartão. Na
+liberação, você recebe um e-mail avisando que há documento novo no pedido, com
+o botão **Ver meu pedido**. Por segurança, o documento não vai anexado ao
+e-mail: ele é baixado na sua área.
 
 ![Documento disponível](imagens/cliente-26-entregavel-disponivel.png)
 

@@ -116,3 +116,43 @@
   color: var(--texto);
   font-size: var(--t-menor);
 }
+
+/*
+ * Bloco C (resposta 4.5): mensagens do cliente que o advogado ainda nao viu.
+ * Na cor de acao, logo abaixo do nome do cliente, para ser a primeira coisa
+ * lida no cartao.
+ */
+.demandas__novas {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0 0 var(--s3);
+  padding: var(--s1) var(--s3);
+  border-radius: var(--raio-pilula);
+  background: var(--acento-fundo);
+  color: var(--acento);
+  font-size: var(--t-menor);
+  font-weight: var(--peso-forte);
+}
+
+/* Bloco C (resposta 4.3): a confirmacao do envio e o estado do arquivo. */
+.demandas__confirmacao,
+.demandas__situacao {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--t-menor);
+  line-height: var(--altura-corpo);
+}
+
+.demandas__confirmacao {
+  padding: var(--s2) var(--s3);
+  border-left: var(--borda-media) solid var(--estado-ok);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.demandas__situacao {
+  color: var(--texto-2);
+}

@@ -4,6 +4,8 @@ import { ArquivosModule } from '../arquivos/arquivos.module.js';
 import { ClientesModule } from '../clientes/clientes.module.js';
 import { EntregaveisModule } from '../entregaveis/entregaveis.module.js';
 import { TermosModule } from '../termos/termos.module.js';
+import { AvisosAdvogadoController } from '../observacoes/avisos.controller.js';
+import { AvisosDoAdvogadoService } from '../observacoes/avisos.service.js';
 import { ObservacoesService } from '../observacoes/observacoes.service.js';
 import { ConsultaReunioesModule } from '../reunioes/consulta.module.js';
 import { ReunioesModule } from '../reunioes/reunioes.module.js';
@@ -48,6 +50,7 @@ import { PedidosService } from './pedidos.service.js';
     PedidosClienteController,
     PedidosAdvogadoController,
     PedidosAdminController,
+    AvisosAdvogadoController,
   ],
   providers: [
     PedidosService,
@@ -55,6 +58,7 @@ import { PedidosService } from './pedidos.service.js';
     ConsultaPedidosService,
     DistribuicaoService,
     ObservacoesService,
+    AvisosDoAdvogadoService,
     AnexosService,
   ],
   exports: [PedidosService],

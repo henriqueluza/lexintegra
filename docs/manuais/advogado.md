@@ -61,6 +61,13 @@ cliente, escreva em **Responder ao cliente** e clique em **Enviar resposta**.
 A ficha tem informações confidenciais da empresa: não a copie para fora da
 plataforma além do necessário.
 
+**Mensagens novas do cliente.** Quando o cliente escreve no pedido, o item
+**Demandas** do menu mostra quantas mensagens novas esperam você, e o cartão da
+demanda diz "N mensagens novas do cliente". O número se atualiza sozinho a cada
+minuto enquanto a página está aberta, e some quando você abre **Anamnese e
+observações** daquele pedido. **Não há e-mail de mensagem**: o aviso é só este,
+na plataforma. Mensagem escrita antes de o pedido chegar a você também conta.
+
 ![Trabalho iniciado, com a ficha](imagens/advogado-02-trabalho-iniciado.png)
 
 ### Enviar o documento
@@ -74,6 +81,12 @@ Em **Enviar entregável (PDF ou DOCX, até 20 MB)**, escolha o arquivo. Regras:
 
 Cada envio é uma **versão** nova do documento. O cliente recebe a versão
 depois da verificação, aceita o termo de uso e baixa.
+
+Depois de enviar, a tela confirma: *"Arquivo enviado. O cliente recebe um
+e-mail assim que a verificação de segurança liberar o arquivo."* O e-mail ao
+cliente sai **na liberação**, não no envio. Ao recarregar, a linha do
+documento diz em que pé está: *em verificação*, *liberado para o cliente* ou
+*recusado na verificação* (envie de novo).
 
 ### Revisões
 

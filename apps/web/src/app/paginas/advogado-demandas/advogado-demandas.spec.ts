@@ -3,7 +3,12 @@ import type { AnamneseResumo } from 'shared/esquemas/cliente';
 import type { ObservacaoResumo } from 'shared/esquemas/observacao';
 import type { DemandaResumo } from 'shared/esquemas/pedido';
 import { ApiAdvogadoService } from '../../autenticacao/api-advogado.service';
-import { AdvogadoDemandas } from './advogado-demandas';
+import { AvisosDoAdvogadoService } from '../../comum/avisos-do-advogado';
+import {
+  AdvogadoDemandas,
+  CONFIRMACAO_DO_ENVIO,
+  TEXTO_DA_SITUACAO,
+} from './advogado-demandas';
 
 const SOLICITADO = {
   id: '001',
@@ -51,6 +56,10 @@ interface ApiDeTeste {
   chamadas: string[];
   tipos: string[];
   erroAoListar: unknown;
+  avisos: {
+    observacoesNaoVistas: number;
+    pedidos: { pedidoId: string; observacoesNaoVistas: number }[];
+  };
 }
 
 async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
@@ -64,6 +73,7 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
     chamadas: [],
     tipos: [],
     erroAoListar: opcoes.erroAoListar ?? null,
+    avisos: opcoes.avisos ?? { observacoesNaoVistas: 0, pedidos: [] },
   };
 
   TestBed.configureTestingModule({
@@ -131,6 +141,7 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
             api.chamadas.push(`confirmar ${pedidoId}/${entregavelId}`);
             return Promise.resolve();
           },
+          obterAvisos: () => Promise.resolve(api.avisos),
           baixarEntregavel: (pedidoId: string, entregavelId: string) => {
             api.chamadas.push(`download ${pedidoId}/${entregavelId}`);
             return Promise.resolve({
@@ -142,6 +153,9 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
       },
     ],
   });
+
+  /* O aviso ativo, como a shell o deixaria: com a ultima consulta feita. */
+  await TestBed.inject(AvisosDoAdvogadoService).atualizar();
 
   const fixture = TestBed.createComponent(AdvogadoDemandas);
   fixture.detectChanges();
@@ -412,6 +426,84 @@ describe('AdvogadoDemandas', () => {
       }
     });
 
+    /*
+     * Bloco C (resposta 4.3): depois do envio, a confirmacao — e ela so afirma
+     * o que e verdade. O e-mail ao cliente sai quando a varredura libera o
+     * arquivo, nao agora.
+     */
+    it('confirma o envio sem prometer o que ainda nao aconteceu', async () => {
+      const original = globalThis.fetch;
+      globalThis.fetch = (() =>
+        Promise.resolve({ ok: true, status: 200 } as Response)) as unknown as typeof fetch;
+
+      try {
+        const { fixture } = await montar({
+          demandas: [demanda('p1', [EM_ELABORACAO])],
+        });
+        const entrada = fixture.nativeElement.querySelector(
+          'input[type=file]',
+        ) as HTMLInputElement;
+        const arquivo = new File([''], 'minuta.pdf', {
+          type: 'application/pdf',
+        });
+        Object.defineProperty(entrada, 'files', {
+          value: { 0: arquivo, length: 1, item: () => arquivo },
+          configurable: true,
+        });
+
+        entrada.dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const status = fixture.nativeElement.querySelector(
+          '[role=status].demandas__confirmacao',
+        ) as HTMLElement | null;
+        expect(status?.textContent?.trim()).toBe(CONFIRMACAO_DO_ENVIO);
+        expect(CONFIRMACAO_DO_ENVIO).toContain('Arquivo enviado');
+        expect(CONFIRMACAO_DO_ENVIO).not.toContain('notificado');
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
+
+    it.each([
+      ['em_verificacao', TEXTO_DA_SITUACAO.em_verificacao],
+      ['liberado', TEXTO_DA_SITUACAO.liberado],
+      ['recusado', TEXTO_DA_SITUACAO.recusado],
+    ] as const)(
+      'arquivo %s: mostra o estado real da verificacao',
+      async (situacao, texto) => {
+        const { fixture } = await montar({
+          demandas: [
+            demanda('p1', [
+              {
+                ...EM_ELABORACAO,
+                temArquivo: true,
+                arquivoServivel: situacao === 'liberado',
+                versaoDoArquivo: 1,
+                situacaoDoArquivo: situacao,
+              },
+            ]),
+          ],
+        });
+
+        expect(
+          fixture.nativeElement.querySelector('.demandas__situacao')
+            ?.textContent,
+        ).toContain(texto);
+      },
+    );
+
+    it('sem arquivo, nao ha linha de situacao', async () => {
+      const { fixture } = await montar({
+        demandas: [demanda('p1', [EM_ELABORACAO])],
+      });
+
+      expect(
+        fixture.nativeElement.querySelector('.demandas__situacao'),
+      ).toBeNull();
+    });
+
     it('nao chama a API quando nenhum arquivo foi escolhido', async () => {
       const { fixture, api } = await montar({
         demandas: [demanda('p1', [EM_ELABORACAO])],
@@ -466,5 +558,46 @@ describe('AdvogadoDemandas', () => {
 
       expect(botaoCom(fixture, 'Anamnese e observações')).toBeDefined();
     });
+  });
+});
+
+/*
+ * Bloco C (resposta 4.5 de 04/12/2026): o advogado tem ciencia da mensagem do
+ * cliente enquanto esta logado, sem e-mail. O cartao da demanda mostra
+ * quantas, e abrir as observacoes apaga o numero.
+ */
+describe('AdvogadoDemandas: mensagens novas do cliente', () => {
+  const AVISOS = {
+    observacoesNaoVistas: 2,
+    pedidos: [{ pedidoId: 'p1', observacoesNaoVistas: 2 }],
+  };
+
+  it('mostra no cartao quantas mensagens do cliente esperam', async () => {
+    const { fixture } = await montar({
+      demandas: [demanda('p1', [SOLICITADO]), demanda('p2', [SOLICITADO])],
+      avisos: AVISOS,
+    });
+
+    const indicadores = fixture.nativeElement.querySelectorAll(
+      '.demandas__novas',
+    ) as NodeListOf<HTMLElement>;
+    expect(indicadores).toHaveLength(1);
+    expect(indicadores[0].textContent).toContain(
+      '2 mensagens novas do cliente',
+    );
+  });
+
+  it('abrir as observacoes apaga o indicador', async () => {
+    const { fixture } = await montar({
+      demandas: [demanda('p1', [SOLICITADO])],
+      avisos: AVISOS,
+    });
+
+    botaoCom(fixture, 'Anamnese e observações')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.demandas__novas')).toBeNull();
+    expect(TestBed.inject(AvisosDoAdvogadoService).total()).toBe(0);
   });
 });

@@ -8,6 +8,7 @@ import type {
   SlotResumo,
 } from 'shared/esquemas/disponibilidade';
 import type {
+  AvisosDoAdvogado,
   NovaObservacao,
   ObservacaoResumo,
 } from 'shared/esquemas/observacao';
@@ -42,6 +43,13 @@ export class ApiAdvogadoService {
   obterAnamneseDaDemanda(pedidoId: string): Promise<AnamneseResumo[]> {
     return firstValueFrom(
       this.http.get<AnamneseResumo[]>(`${pedido(pedidoId)}/anamnese`),
+    );
+  }
+
+  /** Bloco C: o aviso ativo — so o numero de mensagens do cliente nao vistas. */
+  obterAvisos(): Promise<AvisosDoAdvogado> {
+    return firstValueFrom(
+      this.http.get<AvisosDoAdvogado>('/api/advogado/avisos'),
     );
   }
 

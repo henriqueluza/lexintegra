@@ -24,6 +24,30 @@ import {
 export const COLECAO_OUTBOX = 'outbox';
 
 /**
+ * Os campos OPCIONAIS do evento que vao para o documento. So os presentes:
+ * `undefined` faz o Firestore recusar a escrita inteira. A lista e fechada —
+ * `tipo` e `destinatarioUid` sao escritos a parte, e nada que nao esteja aqui
+ * chega ao registro.
+ */
+const CAMPOS_OPCIONAIS = [
+  'estorno',
+  'reuniao',
+  'cobrancaId',
+  'pedidoId',
+  'solicitacao',
+  'compra',
+  'documento',
+] as const satisfies readonly (keyof NovoEvento)[];
+
+function camposDoEvento(evento: NovoEvento): Record<string, unknown> {
+  const campos: Record<string, unknown> = {};
+  for (const campo of CAMPOS_OPCIONAIS) {
+    if (evento[campo] !== undefined) campos[campo] = evento[campo];
+  }
+  return campos;
+}
+
+/**
  * O que `reivindicar` devolve. Uniao discriminada, e nao um booleano: quem chama
  * precisa distinguir "ja foi entregue" de "outra tarefa esta com ele" de "acabou o
  * orcamento", porque os tres viram respostas HTTP diferentes e o Cloud Tasks
@@ -109,15 +133,7 @@ export class OutboxService {
     transacao.create(this.referencia(id), {
       tipo: evento.tipo,
       destinatarioUid: evento.destinatarioUid,
-      ...(evento.estorno === undefined ? {} : { estorno: evento.estorno }),
-      ...(evento.reuniao === undefined ? {} : { reuniao: evento.reuniao }),
-      ...(evento.cobrancaId === undefined
-        ? {}
-        : { cobrancaId: evento.cobrancaId }),
-      ...(evento.pedidoId === undefined ? {} : { pedidoId: evento.pedidoId }),
-      ...(evento.solicitacao === undefined
-        ? {}
-        : { solicitacao: evento.solicitacao }),
+      ...camposDoEvento(evento),
       ...(rastreio === undefined ? {} : { rastreio }),
       /* Estacionado nao anda sozinho: ver `ESTADOS_ENTREGA` em `shared`. */
       estado: opcoes.estacionar === true ? 'estacionado' : 'pendente',
