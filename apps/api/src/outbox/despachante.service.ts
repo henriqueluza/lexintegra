@@ -14,10 +14,6 @@ import {
   mensagemDeAcesso,
 } from '../email/textos-de-acesso.js';
 import { descreverErro } from '../email/redigir.js';
-import {
-  mensagemDeDocumentoDisponivel,
-  mensagemDePedidoNovo,
-} from '../email/textos-de-aviso.js';
 import { traceIdDe } from '../observabilidade/rastreio.js';
 import { ALERTAS, type CanalDeAlerta } from '../alertas/alerta.js';
 import {
@@ -42,6 +38,7 @@ import {
 import { OutboxService } from './outbox.service.js';
 import { POLITICA } from './politica.js';
 import { despacharSala, ehDaSala } from './sala-no-despachante.js';
+import { ehAviso, mensagemDoAviso } from './aviso-no-despachante.js';
 
 /**
  * O tipo que nao tem montador. NAO ALCANCAVEL: o `never` faz o compilador
@@ -439,29 +436,9 @@ export class DespachanteOutbox {
       };
     }
 
-    /*
-     * Os dois avisos do Bloco C (04/12/2026). O que o texto precisa ja esta no
-     * registro — o resumo da compra, o nome do servico —, e sem ele a entrega
-     * FALHA em vez de mandar um aviso vazio: o painel de entregas mostra o
-     * registro, e o reenvio manual existe para isso.
-     */
-    if (registro.tipo === 'pedido-novo') {
-      if (registro.compra === undefined) {
-        throw new Error('registro de pedido novo sem o resumo da compra');
-      }
-      return {
-        para,
-        ...mensagemDePedidoNovo(registro.compra, urlDaAplicacao()),
-      };
-    }
-    if (registro.tipo === 'documento-disponivel') {
-      if (registro.documento === undefined) {
-        throw new Error('registro de documento disponivel sem referencia');
-      }
-      return {
-        para,
-        ...mensagemDeDocumentoDisponivel(registro.documento, urlDaAplicacao()),
-      };
+    /* Os dois avisos do Bloco C (04/12/2026): ver `aviso-no-despachante.ts`. */
+    if (ehAviso(registro.tipo)) {
+      return { para, ...mensagemDoAviso({ ...registro, tipo: registro.tipo }) };
     }
 
     return semMontador(registro.tipo);

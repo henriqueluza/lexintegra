@@ -343,6 +343,30 @@ export function ehDuplicata(erro: unknown): boolean {
  *   que o campo `ciclo` resolve no reenvio manual.
  */
 export function chaveDoEvento(evento: NovoEvento): string {
+  const simples = chaveSimples(evento);
+  if (simples !== null) return simples;
+
+  const reuniao = evento.reuniao;
+  if (reuniao === undefined) return evento.destinatarioUid;
+
+  const alvo = `${reuniao.pedidoId}_${reuniao.reuniaoId}`;
+  if (evento.tipo === 'criar-sala-reuniao') return alvo;
+  /*
+   * A REMOCAO E UMA POR REUNIAO, como a criacao: reuniao cancelada nao volta. A
+   * ATUALIZACAO e uma por `sequence`, sem destinatario — e uma sala so, e cada
+   * remarcacao e um PATCH novo. Sem o `sequence`, a segunda remarcacao colidiria
+   * com a primeira e a sala ficaria no horario do meio.
+   */
+  if (evento.tipo === 'remover-sala-reuniao') return alvo;
+  if (evento.tipo === 'atualizar-sala-reuniao') {
+    return `${alvo}_s${String(reuniao.sequence)}`;
+  }
+
+  return `${alvo}_s${String(reuniao.sequence)}_${evento.destinatarioUid}`;
+}
+
+/** As chaves que nao dependem da reuniao, na ordem em que sao conferidas. */
+function chaveSimples(evento: NovoEvento): string | null {
   if (evento.estorno !== undefined) return evento.estorno.pagamentoId;
   if (evento.solicitacao !== undefined) return evento.solicitacao;
   /*
@@ -362,22 +386,5 @@ export function chaveDoEvento(evento: NovoEvento): string {
   if (evento.cobrancaId !== undefined) {
     return `${evento.cobrancaId}_${evento.destinatarioUid}`;
   }
-
-  const reuniao = evento.reuniao;
-  if (reuniao === undefined) return evento.destinatarioUid;
-
-  const alvo = `${reuniao.pedidoId}_${reuniao.reuniaoId}`;
-  if (evento.tipo === 'criar-sala-reuniao') return alvo;
-  /*
-   * A REMOCAO E UMA POR REUNIAO, como a criacao: reuniao cancelada nao volta. A
-   * ATUALIZACAO e uma por `sequence`, sem destinatario — e uma sala so, e cada
-   * remarcacao e um PATCH novo. Sem o `sequence`, a segunda remarcacao colidiria
-   * com a primeira e a sala ficaria no horario do meio.
-   */
-  if (evento.tipo === 'remover-sala-reuniao') return alvo;
-  if (evento.tipo === 'atualizar-sala-reuniao') {
-    return `${alvo}_s${String(reuniao.sequence)}`;
-  }
-
-  return `${alvo}_s${String(reuniao.sequence)}_${evento.destinatarioUid}`;
+  return null;
 }

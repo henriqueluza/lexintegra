@@ -17,7 +17,13 @@ import {
   SUBCOLECAO_ENTREGAVEIS,
   type DocumentoEntregavel,
 } from '../entregaveis/entregavel.js';
-import { COLECAO_PEDIDOS, SUBCOLECAO_ANEXOS } from '../pedidos/pedido.js';
+import { EnfileiradorDeEventos } from '../outbox/enfileirador.service.js';
+import { OutboxService } from '../outbox/outbox.service.js';
+import {
+  COLECAO_PEDIDOS,
+  SUBCOLECAO_ANEXOS,
+  type DocumentoPedido,
+} from '../pedidos/pedido.js';
 import type { TarefaDeVarredura } from './fila.js';
 import { problemaDoDocx } from './docx.js';
 import {
@@ -69,6 +75,8 @@ export class VarreduraService {
     @Inject(FIRESTORE) private readonly db: Firestore,
     @Inject(ARMAZENAMENTO) private readonly armazenamento: Armazenamento,
     @Inject(SCANNER) private readonly scanner: Scanner,
+    private readonly outbox: OutboxService,
+    private readonly enfileirador: EnfileiradorDeEventos,
   ) {}
 
   /**
@@ -187,10 +195,83 @@ export class VarreduraService {
       }),
     );
 
-    await this.gravarEstado(tarefa, 'limpo');
+    await this.liberar(tarefa);
     this.log.log(`arquivo liberado: ${tarefa.caminho}`);
     this.registrarMedicao(execucao, 'limpo', registro);
     return 'limpo';
+  }
+
+  /**
+   * Grava `limpo`. No anexo do cliente, e so isso (regra inviolavel 16: o anexo
+   * nao avisa ninguem). No ENTREGAVEL, o veredito e o aviso ao cliente saem na
+   * MESMA TRANSACAO (Bloco C, resposta 4.3 de 04/12/2026; regras inviolaveis 2
+   * e 3): nao existe estado em que o arquivo ficou disponivel e o aviso nao
+   * nasceu, nem aviso de arquivo que o portao ainda nao serve. O enfileiramento
+   * vem depois do commit.
+   */
+  private async liberar(tarefa: TarefaDeVarredura): Promise<void> {
+    if (tarefa.fluxo === 'anexo-cliente') {
+      await this.gravarEstado(tarefa, 'limpo');
+      return;
+    }
+
+    const idDoAviso = await this.db.runTransaction((transacao) =>
+      this.liberarEntregavel(transacao, tarefa),
+    );
+    if (idDoAviso !== null) await this.enfileirador.enfileirarPorId(idDoAviso);
+  }
+
+  /**
+   * Toda leitura antes de toda escrita: o entregavel, o pedido e o outbox
+   * (`registrarSeAusente` le e depois cria). Devolve o id do aviso, ou `null`
+   * quando nao ha o que avisar.
+   *
+   * A VERSAO VARRIDA PRECISA SER A ATUAL. A tarefa de uma versao antiga pode
+   * terminar depois de o advogado ter pedido o envio da seguinte; gravar
+   * `limpo` entao marcaria como servivel a versao NOVA, que ninguem varreu, e o
+   * aviso falaria de um arquivo que o portao recusa. O caminho leva a versao
+   * (`caminhoDaVersao`), entao a comparacao e pelo caminho.
+   */
+  private async liberarEntregavel(
+    transacao: FirebaseFirestore.Transaction,
+    tarefa: TarefaDeVarredura,
+  ): Promise<string | null> {
+    const referencia = this.referencia(tarefa);
+    const entregavel = (await transacao.get(referencia)).data() as
+      DocumentoEntregavel | undefined;
+    const arquivo = entregavel?.arquivoAtual ?? null;
+    if (arquivo === null || arquivo.caminho !== tarefa.caminho) {
+      this.log.warn(
+        `versao superada, veredito nao gravado no entregavel: ${tarefa.caminho}`,
+      );
+      return null;
+    }
+
+    const pedido = (
+      await transacao.get(
+        this.db.collection(COLECAO_PEDIDOS).doc(tarefa.pedidoId),
+      )
+    ).data() as DocumentoPedido | undefined;
+
+    const idDoAviso =
+      pedido === undefined
+        ? null
+        : await this.outbox.registrarSeAusente(transacao, {
+            tipo: 'documento-disponivel',
+            destinatarioUid: pedido.clienteId,
+            documento: {
+              pedidoId: tarefa.pedidoId,
+              entregavelId: tarefa.alvoId,
+              versao: arquivo.versao,
+              servico: pedido.snapshot.nome,
+            },
+          });
+
+    transacao.update(referencia, {
+      ...camposDoVeredito(tarefa, 'limpo'),
+      atualizadoEm: FieldValue.serverTimestamp(),
+    });
+    return idDoAviso;
   }
 
   /**
@@ -301,26 +382,32 @@ export class VarreduraService {
     estado: EstadoArquivo,
     motivo?: string,
   ): Promise<void> {
-    /*
-     * `varridoEm` e o instante do veredito, e so dele. `atualizadoEm` nao serve:
-     * qualquer escrita posterior no documento o leva junto.
-     */
-    const campos =
-      tarefa.fluxo === 'anexo-cliente'
-        ? {
-            estado,
-            motivo: motivo ?? null,
-            varridoEm: FieldValue.serverTimestamp(),
-          }
-        : {
-            'arquivoAtual.estado': estado,
-            'arquivoAtual.motivo': motivo ?? null,
-            'arquivoAtual.varridoEm': FieldValue.serverTimestamp(),
-          };
-
     await this.referencia(tarefa).update({
-      ...campos,
+      ...camposDoVeredito(tarefa, estado, motivo),
       atualizadoEm: FieldValue.serverTimestamp(),
     });
   }
+}
+
+/**
+ * Os campos do veredito, nos dois fluxos. `varridoEm` e o instante do
+ * veredito, e so dele. `atualizadoEm` nao serve: qualquer escrita posterior no
+ * documento o leva junto.
+ */
+function camposDoVeredito(
+  tarefa: TarefaDeVarredura,
+  estado: EstadoArquivo,
+  motivo?: string,
+): Record<string, unknown> {
+  return tarefa.fluxo === 'anexo-cliente'
+    ? {
+        estado,
+        motivo: motivo ?? null,
+        varridoEm: FieldValue.serverTimestamp(),
+      }
+    : {
+        'arquivoAtual.estado': estado,
+        'arquivoAtual.motivo': motivo ?? null,
+        'arquivoAtual.varridoEm': FieldValue.serverTimestamp(),
+      };
 }
