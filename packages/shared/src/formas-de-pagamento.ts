@@ -14,8 +14,8 @@
  *
  * AS PARCELAS, SIM, DESDE NOVEMBRO DE 2026. O pedido de checkout hospedado leva
  * `card.maxInstallments` (`abacatepay.gateway.ts`), calculado no servidor por
- * `parcelasDoCarrinho` (`tipo-cobranca.ts`): so assinatura parcela, e a pagina
- * do gateway nao oferece mais que o teto da cobranca.
+ * `parcelasDoCarrinho` (`tipo-cobranca.ts`): o menor numero entre os itens, e a
+ * pagina do gateway nao oferece mais que o teto da cobranca.
  * `PARCELAS_MAXIMAS_NO_CARTAO` e o teto do que o produto pode anunciar, e o
  * esquema do produto e os dois adaptadores do gateway o impoem.
  *

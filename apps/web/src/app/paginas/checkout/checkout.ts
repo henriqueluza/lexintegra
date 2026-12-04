@@ -30,7 +30,7 @@ import { AppCheckService } from '../../autenticacao/app-check';
 import { SessaoService } from '../../autenticacao/sessao.service';
 import { paraReais } from '../../comum/moeda';
 import {
-  AVISO_AVULSO_SEM_PARCELAMENTO,
+  avisoParcelamentoLimitado,
   descreverCondicaoNoCartao,
 } from '../../comum/parcela';
 import { MarcasPagamento } from '../../ui/marcas-pagamento/marcas-pagamento';
@@ -154,12 +154,13 @@ export class Checkout {
   );
 
   /**
-   * Carrinho misto: o avulso leva a compra inteira para a vista. So aparece
-   * com o cartao no ar — com ele desligado nao ha parcelamento a perder.
+   * Carrinho com limites diferentes: o item com menos parcelas limita a compra
+   * inteira. So aparece com o cartao no ar — com ele desligado nao ha
+   * parcelamento a perder.
    */
   protected readonly avisoSemParcelamento = computed(() =>
-    this.cartaoDisponivel() && this.carrinho.avulsoImpedeParcelamento()
-      ? AVISO_AVULSO_SEM_PARCELAMENTO
+    this.cartaoDisponivel() && this.carrinho.parcelamentoLimitado()
+      ? avisoParcelamentoLimitado(this.carrinho.parcelasNoCartao())
       : '',
   );
 

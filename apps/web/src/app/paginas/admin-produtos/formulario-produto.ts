@@ -91,10 +91,6 @@ export function mostraCamposDeReuniao(
   return tipo !== 'avulso' || incluiReuniao;
 }
 
-export function mostraParcelas(tipo: TipoEscolhido): boolean {
-  return tipo !== 'avulso';
-}
-
 /**
  * Desabilita o que esta escondido.
  *
@@ -114,7 +110,6 @@ export function aplicarVisibilidade(formulario: FormularioProduto): void {
   };
 
   const c = formulario.controls;
-  alternar(c.parcelas, mostraParcelas(tipoCobranca));
   alternar(c.quantidadeReunioes, reuniao);
   alternar(c.prazoValidadeReunioesDias, reuniao);
   alternar(c.intervaloMinimoReunioesDias, reuniao);
@@ -146,8 +141,8 @@ export function paraFormulario(
  * valida de novo com o mesmo schema — isto aqui e para a pessoa ver o erro antes
  * de mandar, nao para substituir a validacao do servidor.
  *
- * Avulso manda `parcelas: 1` (so assinatura parcela) e, sem reuniao, zero nos
- * campos de reuniao. O prazo mantem o valor do formulario porque o schema exige
+ * As parcelas vao como digitadas, nos dois tipos (resposta do escritorio de
+ * 04/12/2026). Avulso sem reuniao manda zero nos campos de reuniao. O prazo mantem o valor do formulario porque o schema exige
  * pelo menos um dia e, sem reuniao, ele nao tem efeito.
  */
 export function montarProduto(
@@ -168,7 +163,7 @@ export function montarProduto(
       ? paraInteiro(bruto.intervaloMinimoReunioesDias)
       : 0,
     numeroRevisoesPermitidas: paraInteiro(bruto.numeroRevisoesPermitidas),
-    parcelas: mostraParcelas(tipo) ? paraInteiro(bruto.parcelas) : 1,
+    parcelas: paraInteiro(bruto.parcelas),
   };
 
   if (precoCentavos === null || Object.values(inteiros).includes(null)) {

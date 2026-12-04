@@ -126,11 +126,12 @@ describe('vitrine liberada por pre-cadastro', () => {
   });
 
   /**
-   * PARCELAMENTO SO EM ASSINATURA (ajuste 11), contra documentos que passaram
-   * pelo Firestore: o avulso sai a vista mesmo com parcelas gravadas por fora da
-   * API, e o produto ainda nao classificado continua anunciando o que anunciava.
+   * PARCELAS PELO NUMERO GRAVADO, contra documentos que passaram pelo
+   * Firestore: desde a resposta do escritorio de 04/12/2026 o avulso parcela no
+   * seu numero, e o produto ainda nao classificado continua anunciando o que
+   * anunciava.
    */
-  it('anuncia a parcela pelo tipo gravado', async () => {
+  it('anuncia a parcela gravada, qualquer que seja o tipo', async () => {
     const plano = await produtos.criar(
       { ...produto('A plano'), parcelas: 12 },
       ADMIN,
@@ -160,7 +161,7 @@ describe('vitrine liberada por pre-cadastro', () => {
       ]),
     ).toEqual([
       [plano.id, 'assinatura', 12, false],
-      [avulso.id, 'avulso', 1, false],
+      [avulso.id, 'avulso', 7, false],
       [legado.id, null, 6, true],
     ]);
   });

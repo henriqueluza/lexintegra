@@ -33,13 +33,13 @@ na linha do produto.
 |---|---|
 | Nome e descrição | O que o cliente vê no catálogo |
 | **Descrição detalhada** | O texto que o cliente abre no botão **+** do cartão do catálogo, e que fica guardado no pedido. Obrigatória, de 20 a 5000 caracteres. Uma linha em branco separa os parágrafos |
-| **Tipo de cobrança** | **Assinatura** (os planos) ou **Serviço avulso**. Obrigatório. **Só assinatura pode ser parcelada no cartão**; serviço avulso é sempre à vista. O nome não significa cobrança mensal: todo produto é pago de uma vez |
+| **Tipo de cobrança** | **Assinatura** (os planos) ou **Serviço avulso**. Obrigatório. Os dois podem ser parcelados no cartão (veja **Parcelas no cartão**). O nome não significa cobrança mensal: todo produto é pago de uma vez |
 | **Preço** | Em reais. O cliente paga esse valor, no PIX ou no cartão |
 | Reuniões incluídas | Quantas reuniões o pedido dá direito a marcar. Num **serviço avulso**, os três campos de reunião só aparecem se você marcar **Inclui reunião**; desmarcado, o produto é gravado sem reunião, e o cliente não vê o bloco de reuniões no pedido |
 | Prazo das reuniões | Em dias a partir da compra; depois disso, o saldo de reuniões vence |
 | Intervalo mínimo | Dias entre uma reunião e outra do mesmo pedido |
 | Revisões permitidas | Quantas revisões o cliente pode pedir **por documento** |
-| **Parcelas no cartão** | Só em **assinatura**: de 1 a 12, e 1 é "só à vista". O catálogo anuncia a parcela ("6x de R$ 533,33") e a página do AbacatePay oferece **no máximo** esse número. Em serviço avulso o campo some: é sempre à vista. Se o cliente puser uma assinatura e um serviço avulso no mesmo carrinho, a compra inteira vai à vista, e o carrinho avisa |
+| **Parcelas no cartão** | Em qualquer tipo: de 1 a 12, e 1 é "só à vista". O catálogo anuncia a parcela ("6x de R$ 533,33") e a página do AbacatePay oferece **no máximo** esse número. Se o cliente puser no mesmo carrinho serviços com números diferentes, a compra inteira parcela no **menor** deles (um serviço só à vista leva tudo à vista), e o carrinho avisa |
 | **Entregáveis** | Cada item vira um documento próprio no pedido, com estado e revisões. Pelo menos um, até 60 |
 | Textos orientativos | Dicas que o cliente lê no cartão do pedido. Opcionais |
 

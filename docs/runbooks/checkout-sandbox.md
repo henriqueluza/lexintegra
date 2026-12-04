@@ -234,9 +234,9 @@ guarda os códigos: pegue o `oobCode` mais recente de
 > em produção (`ligar-terceiros.md`, 1.6, passo 3), não aqui. Registre o
 > resultado na tabela quando ela acontecer.
 >
-> **Parcelas (emenda de 18/11/2026 ao ADR-19).** A cobrança de cartão leva
-> `card.maxInstallments`: o menor número de parcelas entre os itens, e **1
-> quando há um serviço avulso** no carrinho (só assinatura parcela). O número é
+> **Parcelas (emendas de 18/11 e 04/12/2026 ao ADR-19).** A cobrança de cartão
+> leva `card.maxInstallments`: o menor número de parcelas entre os itens, cada
+> produto com o seu (avulso inclusive, desde 04/12/2026). O número é
 > calculado no servidor, sobre os snapshots congelados
 > (`packages/shared/src/tipo-cobranca.ts`). O checkout e o pedido não guardam
 > em quantas vezes a pessoa pagou, e o webhook confere o `amount` da cobrança,
@@ -244,12 +244,14 @@ guarda os códigos: pegue o `oobCode` mais recente de
 >
 > **A conferir nesta rodada, porque o campo veio só da documentação:**
 >
-> 1. carrinho só com um serviço **avulso**: a página do AbacatePay oferece
->    **só à vista**;
+> 1. carrinho só com um serviço **avulso** de 1x (ex.: Modelo de contrato
+>    padrão): a página do AbacatePay oferece **só à vista**; com um avulso de
+>    3x (ex.: Análise contratual), até 3x;
 > 2. carrinho só com uma **assinatura** de 12x: a página oferece até 12x, e
->    não mais que o número do produto quando ele for menor (3x no Prime de 3
+>    não mais que o número do produto quando ele for menor (6x no Prime de 3
 >    meses);
-> 3. carrinho **misto**: só à vista;
+> 3. carrinho **misto**: o menor número entre os itens (plano de 12x com
+>    avulso de 2x → até 2x; com avulso de 1x → só à vista);
 > 4. a documentação cita **mínimo de R$ 10,00 por parcela**: uma assinatura
 >    barata pode ter menos opções na página do que o site anuncia. Se
 >    acontecer, registre aqui, porque o anúncio (`parcelamento.ts`) precisa

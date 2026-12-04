@@ -65,9 +65,17 @@ export function descreverCondicaoNoCartao(
 }
 
 /**
- * O aviso do carrinho misto (decisao de 18/11/2026): com um servico avulso
- * entre os itens, a compra inteira vai a vista. Um texto so, para o carrinho e
- * o checkout dizerem a mesma coisa.
+ * O aviso do carrinho com limites diferentes (decisao de 18/11/2026, mantida
+ * depois da resposta do escritorio de 04/12/2026): o gateway aceita um teto so
+ * por cobranca, e o item com menos parcelas limita a compra inteira. Um texto
+ * so, para o carrinho e o checkout dizerem a mesma coisa.
+ *
+ * `parcelas` e o teto da compra (`parcelasDoCarrinho`). Quem decide SE o aviso
+ * aparece e `carrinhoLimitaParcelamento`; isto so escreve.
  */
-export const AVISO_AVULSO_SEM_PARCELAMENTO =
-  'Com um serviço avulso no carrinho, o pagamento no cartão é à vista. Para parcelar a assinatura, contrate-a em uma compra separada.';
+export function avisoParcelamentoLimitado(parcelas: number): string {
+  if (parcelas <= 1) {
+    return 'Um dos serviços do carrinho é só à vista, e por isso o pagamento no cartão é à vista. Para parcelar os outros, contrate-os em uma compra separada.';
+  }
+  return `Os serviços do carrinho têm limites de parcelas diferentes, e o cartão parcela a compra inteira em até ${String(parcelas)}x, o menor deles. Para usar o limite de cada um, contrate-os em compras separadas.`;
+}

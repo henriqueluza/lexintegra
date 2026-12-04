@@ -67,12 +67,12 @@ export default {
      */
     'src/parcelamento.ts',
     /*
-     * Lote de novembro de 2026. Quem parcela e quem nao parcela, o teto que vai
-     * ao gateway e o que e pedido "legado": um `===` virado em `!==` aqui faz o
-     * servico avulso sair em doze vezes, ou a assinatura sair a vista, sem
-     * nenhuma tela quebrar.
+     * Lote de novembro de 2026. Quantas vezes cada produto parcela e o teto que
+     * vai ao gateway: um `<` virado em `<=` aqui faz o carrinho misto parcelar
+     * mais do que o item mais restrito permite, sem nenhuma tela quebrar.
      *
-     * Medido em 19/11/2026: 49 de 50. O sobrevivente e EQUIVALENTE — em
+     * Medido em 19/11/2026, antes da resposta do escritorio de 04/12/2026 (que
+     * tirou o tipo da conta das parcelas): 49 de 50. O sobrevivente e EQUIVALENTE — em
      * `parcelasAnunciadas`, `parcelas >= 1` virado em `> 1` devolve 1 nos dois
      * codigos quando `parcelas` e 1.
      */

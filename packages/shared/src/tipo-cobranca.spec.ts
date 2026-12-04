@@ -1,5 +1,5 @@
 import {
-  avulsoImpedeParcelamento,
+  carrinhoLimitaParcelamento,
   descricaoDetalhadaDe,
   MINIMO_DESCRICAO_DETALHADA,
   ofereceReunioes,
@@ -59,45 +59,37 @@ describe('descricaoDetalhadaDe', () => {
 });
 
 describe('parcelasAnunciadas', () => {
-  it('assinatura anuncia as parcelas do produto', () => {
-    expect(
-      parcelasAnunciadas({ tipoCobranca: 'assinatura', parcelas: 12 }),
-    ).toBe(12);
+  it('anuncia as parcelas gravadas no produto', () => {
+    expect(parcelasAnunciadas({ parcelas: 12 })).toBe(12);
   });
 
   /**
-   * A REGRA DO AJUSTE 11. O schema do cadastro recusa avulso parcelado, mas esta
-   * funcao nao confia nele: um documento antigo, ou editado por fora, que traga
-   * `avulso` com `parcelas: 7` continua sendo anunciado e cobrado a vista.
+   * RESPOSTA DO ESCRITORIO DE 04/12/2026 (item 2.1). Avulso parcela no numero
+   * do produto, como a assinatura: o tipo nao entra na conta.
    */
-  it('avulso e sempre a vista, mesmo com parcelas gravadas', () => {
-    expect(parcelasAnunciadas({ tipoCobranca: 'avulso', parcelas: 7 })).toBe(1);
-    expect(parcelasAnunciadas({ tipoCobranca: 'avulso' })).toBe(1);
+  it('avulso parcela no numero gravado', () => {
+    const avulso = { tipoCobranca: 'avulso', parcelas: 3 } as const;
+    expect(parcelasAnunciadas(avulso)).toBe(3);
   });
 
-  it('legado anuncia o que ja anunciava', () => {
-    expect(parcelasAnunciadas({ parcelas: 6 })).toBe(6);
-    expect(parcelasAnunciadas({ tipoCobranca: null, parcelas: 6 })).toBe(6);
+  it('sem o campo, a vista', () => {
     expect(parcelasAnunciadas({})).toBe(1);
   });
 
   it.each([0, -3, 2.5, Number.NaN])('parcelas %s caem em 1', (parcelas) => {
-    expect(parcelasAnunciadas({ tipoCobranca: 'assinatura', parcelas })).toBe(
-      1,
-    );
+    expect(parcelasAnunciadas({ parcelas })).toBe(1);
   });
 
   it('uma parcela e uma parcela', () => {
-    expect(
-      parcelasAnunciadas({ tipoCobranca: 'assinatura', parcelas: 1 }),
-    ).toBe(1);
+    expect(parcelasAnunciadas({ parcelas: 1 })).toBe(1);
   });
 });
 
 describe('parcelasDoCarrinho', () => {
-  const PLANO_12 = { tipoCobranca: 'assinatura', parcelas: 12 } as const;
-  const PLANO_3 = { tipoCobranca: 'assinatura', parcelas: 3 } as const;
-  const AVULSO = { tipoCobranca: 'avulso', parcelas: 1 } as const;
+  const PLANO_12 = { parcelas: 12 } as const;
+  const PLANO_6 = { parcelas: 6 } as const;
+  const AVULSO_3 = { parcelas: 3 } as const;
+  const A_VISTA = { parcelas: 1 } as const;
 
   it('carrinho vazio e a vista', () => {
     expect(parcelasDoCarrinho([])).toBe(1);
@@ -105,53 +97,53 @@ describe('parcelasDoCarrinho', () => {
 
   it('um item so vale o proprio numero', () => {
     expect(parcelasDoCarrinho([PLANO_12])).toBe(12);
+    expect(parcelasDoCarrinho([AVULSO_3])).toBe(3);
   });
 
-  it('entre assinaturas vale a menor', () => {
-    expect(parcelasDoCarrinho([PLANO_12, PLANO_3])).toBe(3);
-    expect(parcelasDoCarrinho([PLANO_3, PLANO_12])).toBe(3);
+  /** Decisao de 18/11/2026, mantida: um limite so por cobranca, o menor. */
+  it('vale o menor, em qualquer ordem', () => {
+    expect(parcelasDoCarrinho([PLANO_12, PLANO_6])).toBe(6);
+    expect(parcelasDoCarrinho([PLANO_12, AVULSO_3])).toBe(3);
+    expect(parcelasDoCarrinho([AVULSO_3, PLANO_12])).toBe(3);
   });
 
-  /** Decisao de 18/11/2026: o carrinho misto vai inteiro a vista. */
-  it('um avulso leva a compra inteira para a vista', () => {
-    expect(parcelasDoCarrinho([PLANO_12, AVULSO])).toBe(1);
-    expect(parcelasDoCarrinho([AVULSO, PLANO_12])).toBe(1);
+  it('um item a vista leva a compra inteira para a vista', () => {
+    expect(parcelasDoCarrinho([PLANO_12, A_VISTA])).toBe(1);
+    expect(parcelasDoCarrinho([A_VISTA, AVULSO_3])).toBe(1);
   });
 
-  it('avulso com parcelas gravadas continua puxando para 1', () => {
-    expect(
-      parcelasDoCarrinho([PLANO_12, { tipoCobranca: 'avulso', parcelas: 7 }]),
-    ).toBe(1);
+  it('um item com parcelas invalidas puxa para 1', () => {
+    expect(parcelasDoCarrinho([PLANO_12, { parcelas: 0 }])).toBe(1);
   });
 });
 
-describe('avulsoImpedeParcelamento', () => {
-  const PLANO = { tipoCobranca: 'assinatura', parcelas: 12 } as const;
-  const AVULSO = { tipoCobranca: 'avulso', parcelas: 1 } as const;
+describe('carrinhoLimitaParcelamento', () => {
+  const PLANO = { parcelas: 12 } as const;
+  const AVULSO_3 = { parcelas: 3 } as const;
+  const A_VISTA = { parcelas: 1 } as const;
 
-  it('avisa quando ha avulso e um item que parcelaria', () => {
-    expect(avulsoImpedeParcelamento([PLANO, AVULSO])).toBe(true);
+  it.each([
+    ['plano e avulso em 3x', [PLANO, AVULSO_3]],
+    ['plano e item a vista', [A_VISTA, PLANO]],
+    ['avulso em 3x e item a vista', [AVULSO_3, A_VISTA]],
+  ])('avisa com %s', (_caso, itens) => {
+    expect(carrinhoLimitaParcelamento(itens)).toBe(true);
   });
 
   it.each([
     ['vazio', []],
-    ['so avulsos', [AVULSO, AVULSO]],
-    ['so assinaturas', [PLANO, PLANO]],
-    ['avulso com assinatura a vista', [AVULSO, { ...PLANO, parcelas: 1 }]],
-    ['legado parcelado sem avulso', [{ parcelas: 6 }, PLANO]],
+    ['de um item', [PLANO]],
+    ['com o mesmo limite', [AVULSO_3, AVULSO_3]],
+    ['so a vista', [A_VISTA, A_VISTA]],
   ])('nao avisa com o carrinho %s', (_caso, itens) => {
-    expect(avulsoImpedeParcelamento(itens)).toBe(false);
-  });
-
-  it('legado parcelado ao lado de um avulso tambem avisa', () => {
-    expect(avulsoImpedeParcelamento([{ parcelas: 6 }, AVULSO])).toBe(true);
+    expect(carrinhoLimitaParcelamento(itens)).toBe(false);
   });
 });
 
 describe('ofereceReunioes', () => {
   /**
    * A QUANTIDADE MANDA, NAO O TIPO. A "Reuniao avulsa estrategica" e um avulso
-   * com uma reuniao; o Plano Essencial e uma assinatura sem nenhuma.
+   * com uma reuniao.
    */
   it('segue a quantidade congelada', () => {
     expect(ofereceReunioes({ quantidadeReunioes: 1 })).toBe(true);

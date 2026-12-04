@@ -186,9 +186,10 @@ describe('CarrinhoService', () => {
   });
 
   /**
-   * PARCELAMENTO SO EM ASSINATURA (ajuste 11) e o carrinho misto (decisao de
-   * 18/11/2026): com um servico avulso entre os itens a compra inteira vai a
-   * vista. E a mesma conta que o servidor manda ao gateway como teto.
+   * O carrinho com limites diferentes (decisao de 18/11/2026): o item com menos
+   * parcelas limita a compra inteira, e desde a resposta do escritorio de
+   * 04/12/2026 o avulso parcela no seu proprio numero. E a mesma conta que o
+   * servidor manda ao gateway como teto.
    */
   describe('tipo de cobranca', () => {
     const PLANO: ProdutoVitrine = { ...PARECER, parcelas: 12 };
@@ -198,27 +199,36 @@ describe('CarrinhoService', () => {
       parcelas: 1,
     };
 
-    it('um avulso leva o carrinho inteiro para a vista, e avisa', () => {
+    it('um item a vista leva o carrinho inteiro para a vista, e avisa', () => {
       const carrinho = montar();
       carrinho.adicionar(PLANO);
       expect(carrinho.parcelasNoCartao()).toBe(12);
-      expect(carrinho.avulsoImpedeParcelamento()).toBe(false);
+      expect(carrinho.parcelamentoLimitado()).toBe(false);
 
       carrinho.adicionar(AVULSO);
       expect(carrinho.parcelasNoCartao()).toBe(1);
-      expect(carrinho.avulsoImpedeParcelamento()).toBe(true);
+      expect(carrinho.parcelamentoLimitado()).toBe(true);
 
       carrinho.remover(1);
       expect(carrinho.parcelasNoCartao()).toBe(12);
-      expect(carrinho.avulsoImpedeParcelamento()).toBe(false);
+      expect(carrinho.parcelamentoLimitado()).toBe(false);
     });
 
-    it('so avulsos: a vista, sem aviso', () => {
+    it('avulso parcelado limita o plano ao seu numero, e avisa', () => {
+      const carrinho = montar();
+      carrinho.adicionar(PLANO);
+      carrinho.adicionar({ ...AVULSO, parcelas: 3 });
+
+      expect(carrinho.parcelasNoCartao()).toBe(3);
+      expect(carrinho.parcelamentoLimitado()).toBe(true);
+    });
+
+    it('so um avulso a vista: a vista, sem aviso', () => {
       const carrinho = montar();
       carrinho.adicionar(AVULSO);
 
       expect(carrinho.parcelasNoCartao()).toBe(1);
-      expect(carrinho.avulsoImpedeParcelamento()).toBe(false);
+      expect(carrinho.parcelamentoLimitado()).toBe(false);
     });
 
     it('guarda o tipo com o item', () => {
