@@ -60,6 +60,35 @@ Regras de interpretação (aprovadas em 29/09):
 - Perguntas de marcar são obrigatórias; campos de texto livre são opcionais.
 - CNPJ com validação de formato e dígitos verificadores.
 
+**Emenda de 04/12/2026 — a ficha passa a ser por pedido** (lote de novembro,
+Bloco B). Respostas do escritório ao questionário, nesta data:
+
+- **3.1** As perguntas que mudam, mudam conforme **o serviço comprado**: "Cada
+  serviço que ele comprar, terá um escopo diferente e uma finalidade diferente.
+  Então, em cada serviço ele terá que preencher as 'perguntas que mudam'".
+- **3.2** Os dez blocos atuais continuam **para todos**. As perguntas de
+  diagnóstico "precisam ser mantidas, pois é um diagnóstico para eu mapear o que
+  eu posso oferecer de serviço 'a mais'": são as perguntas fixas, e o
+  administrador não as apaga pelo painel.
+- **3.3** Nenhuma pergunta nova enviada; o administrador as cria e altera pelo
+  painel, com seis tipos de resposta (texto curto, texto longo, uma opção entre
+  várias, várias opções, data, sim e não).
+- **3.4** O cliente corrige a ficha depois de enviar, **até o pedido cair na mão
+  do advogado**: "Nesse momento, a janela se fecha".
+- **3.5** O advogado continua consultando a ficha, **só para consulta**; o
+  administrador continua lendo ("Mantenha disponível qualquer informação
+  estratégica para venda").
+
+Decisão do Henrique, na mesma data: **uma ficha por pedido**, com a parte fixa
+(os dez blocos do Anexo A) pré-preenchida com a última resposta do cliente e as
+perguntas do serviço congeladas no snapshot do pedido. Substitui a linha "1.1
+Quando e de quem é a ficha" do Anexo B. A ficha por cliente (`definitiva-v1`)
+deixa de ser escrita e continua legível para os pedidos antigos. O desenho está
+em `docs/arquitetura.md`, seção 5.1; as decisões tomadas sem resposta explícita
+(devolver à fila não reabre a janela, distribuição não exige a ficha, uma
+pergunta comum a vários serviços é criada em cada um, os tetos) estão no
+CHECKLIST, Bloco B, para confirmação.
+
 ### 1.2 Texto final das minutas — ✅ decidido
 
 O escritório **não** vai enviar os textos. O agente escreve **todos** os oito;
@@ -550,7 +579,7 @@ Respondidas pelo Henrique antes de começar; valem como as demais (✅).
 
 | Assunto | Decisão |
 |---|---|
-| 1.1 Quando e de quem é a ficha | **Por cliente, uma vez**, logo após a primeira compra, como o stub. Fica em `clientes/{uid}/anamnese/definitiva-v1`. Quem só respondeu a `provisoria-v0` é levado a preencher a definitiva; a v0 continua legível. |
+| 1.1 Quando e de quem é a ficha | *(Substituída em 04/12/2026: a ficha é por pedido; ver a emenda em 1.1.)* **Por cliente, uma vez**, logo após a primeira compra, como o stub. Fica em `clientes/{uid}/anamnese/definitiva-v1`. Quem só respondeu a `provisoria-v0` é levado a preencher a definitiva; a v0 continua legível. |
 | 3.3 Cancelamento pelo cliente | Segue as **mesmas três condições** do estorno (regra inviolável 15: as duas elegibilidades vivem num lugar só). |
 | 3.2 Decisão F do ADR-21 | A antecedência mínima de **24 h para marcar** também fica confirmada. A decisão H (cancelamento pelo escritório sempre devolve) já existia no ADR e é confirmada no lugar, sem virar uma "nona". |
 | 3.4 Interruptor do cartão | Variável de ambiente `PAGAMENTOS_CARTAO` no Terraform. Ligar é um PR de configuração, sem código novo. |

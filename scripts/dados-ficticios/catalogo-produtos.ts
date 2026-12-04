@@ -83,6 +83,23 @@ export const CATALOGO_FICTICIO: readonly NovoProduto[] = [
     tipoCobranca: 'assinatura',
     descricaoDetalhada:
       'Levantamos os passivos societários, trabalhistas e fiscais da empresa-alvo a partir dos documentos que ela fornecer.\n\nO trabalho é organizado em três entregas: o relatório por área, a matriz de contingências com estimativa de risco e o sumário executivo para quem decide.\n\nSão quatro reuniões ao longo do trabalho. O escopo é reduzido: não inclui auditoria contábil nem avaliação de ativos.',
+    // Bloco B (ficha por pedido): as perguntas que só este serviço faz.
+    perguntasDoServico: [
+      {
+        id: 'operacao',
+        texto: 'Qual é a operação por trás da due diligence?',
+        tipo: 'unica',
+        opcoes: ['Compra', 'Venda', 'Entrada de investidor'],
+        obrigatoria: true,
+      },
+      {
+        id: 'data-alvo',
+        texto: 'Até quando a operação precisa ser fechada?',
+        tipo: 'data',
+        opcoes: [],
+        obrigatoria: false,
+      },
+    ],
   },
   {
     nome: 'Revisão de Contrato Comercial',

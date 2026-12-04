@@ -60,14 +60,30 @@
         }
       </ul>
 
-      <div appCartaoRodape>
+      <!--
+        Bloco B do lote de novembro: a FICHA DO PEDIDO e as OBSERVACOES sao duas
+        secoes, e nao uma. A ficha e so consulta (resposta 3.5 do escritorio);
+        as observacoes sao a conversa. Antes, a "anamnese inicial" do cliente
+        vinha misturada a conversa de todo pedido.
+      -->
+      <div appCartaoRodape class="demandas__rodape">
         <app-botao
           tamanho="p"
           variante="texto"
-          [attr.aria-expanded]="abertaId() === demanda.id"
-          (click)="abrir(demanda)"
+          [attr.aria-expanded]="aberto(demanda.id, 'ficha')"
+          (click)="abrir(demanda, 'ficha')"
         >
-          {{ abertaId() === demanda.id ? 'Ocultar' : 'Anamnese e observações' }}
+          {{ aberto(demanda.id, 'ficha') ? 'Ocultar a ficha' : 'Ficha do
+          cliente' }}
+        </app-botao>
+        <app-botao
+          tamanho="p"
+          variante="texto"
+          [attr.aria-expanded]="aberto(demanda.id, 'observacoes')"
+          (click)="abrir(demanda, 'observacoes')"
+        >
+          {{ aberto(demanda.id, 'observacoes') ? 'Ocultar observações' :
+          'Observações' }}
         </app-botao>
       </div>
 
@@ -76,29 +92,20 @@
         @if (falha(); as mensagem) {
         <app-mensagem-erro>{{ mensagem }}</app-mensagem-erro>
         } @if (carregandoDetalhe()) {
-        <app-carregando rotulo="Carregando a ficha" />
-        } @else {
-        <h3 class="demandas__subtitulo">Anamnese</h3>
-
-        @if (anamnese().length === 0) {
-        <p class="demandas__vazio">O cliente ainda não preencheu a ficha.</p>
-        } @else {
-        <!--
-          RENDERIZADOR GENERICO: pares campo/valor, sem conhecer nome de campo
-          nenhum. A ficha definitiva ainda nao chegou da CONTRATANTE (plano de
-          execucao, 0.2, item 3) e quem a preenche e a Etapa 8 — fixar campos
-          aqui seria decidir a ficha no lugar de quem tem que decidi-la, e
-          trocar depois significaria reescrever esta tela.
-        -->
-        @for (ficha of anamnese(); track ficha.id) {
-        <dl class="demandas__ficha">
-          @for (campo of ficha.campos; track campo.rotulo) {
-          <dt class="demandas__rotulo">{{ campo.rotulo }}</dt>
-          <dd class="demandas__valor">{{ campo.valor }}</dd>
-          }
-        </dl>
-        } }
-
+        <app-carregando
+          [rotulo]="secaoAberta() === 'ficha' ? 'Carregando a ficha' : 'Carregando as observações'"
+        />
+        } @else if (secaoAberta() === 'ficha') {
+        <h3 class="demandas__subtitulo">Ficha do cliente</h3>
+        <p class="demandas__vazio">
+          Respostas do cliente para este pedido. Só para consulta.
+        </p>
+        @if (ficha(); as lida) {
+        <app-ficha-leitura
+          [ficha]="lida"
+          vazia="O cliente ainda não preencheu a ficha deste pedido."
+        />
+        } } @else {
         <h3 class="demandas__subtitulo">Observações</h3>
 
         @if (observacoes().length === 0) {

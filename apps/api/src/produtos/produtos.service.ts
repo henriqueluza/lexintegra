@@ -9,8 +9,10 @@ import {
 import {
   congelarProduto,
   descricaoDetalhadaDe,
+  perguntasDoServicoDe,
   tipoCobrancaDe,
   type NovoProduto,
+  type PerguntaDoServico,
   type ProdutoResumo,
   type SituacaoProduto,
   type TipoCobranca,
@@ -38,6 +40,8 @@ export interface DocumentoProduto {
    */
   tipoCobranca?: TipoCobranca;
   descricaoDetalhada?: string;
+  /** Bloco B: ausente no produto gravado antes do campo; sem perguntas. */
+  perguntasDoServico?: readonly PerguntaDoServico[];
   ativo: boolean;
   criadoEm: Timestamp | FieldValue;
   criadoPor: string;
@@ -83,6 +87,7 @@ export class ProdutosService {
     return {
       id: referencia.id,
       ...dados,
+      perguntasDoServico: perguntasDoServicoDe(dados),
       ativo: true,
       criadoEm: null,
       atualizadoEm: null,
@@ -143,6 +148,7 @@ export class ProdutosService {
     return {
       id,
       ...dados,
+      perguntasDoServico: perguntasDoServicoDe(dados),
       ativo: atual.ativo,
       criadoEm: emIso(atual.criadoEm),
       atualizadoEm: null,
@@ -201,6 +207,7 @@ function paraResumo(documento: DocumentSnapshot): ProdutoResumo {
     parcelas: dados.parcelas ?? 1,
     tipoCobranca: tipoCobrancaDe(dados),
     descricaoDetalhada: descricaoDetalhadaDe(dados),
+    perguntasDoServico: perguntasDoServicoDe(dados),
     ativo: dados.ativo,
     criadoEm: emIso(dados.criadoEm),
     atualizadoEm: emIso(dados.atualizadoEm),

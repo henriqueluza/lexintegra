@@ -186,16 +186,23 @@ describe('rotas', () => {
    * `ConsultaPedidosService.listarDoCliente` consulta por `clienteId`.
    */
   /**
-   * A ficha inicial (Etapa 8, stub) vive sob `painel` e herda o guard de perfil
-   * da arvore; os pedidos exigem a ficha antes de abrir.
+   * Bloco B do lote de novembro: a ficha e DO PEDIDO (o id vai na query) e
+   * herda o guard de perfil da arvore. Os pedidos nao a exigem mais na porta:
+   * a pendencia esta no cartao de cada pedido. O endereco antigo da ficha por
+   * cliente leva aos pedidos.
    */
-  it('a ficha inicial fica sob o painel, e os pedidos a exigem', () => {
+  it('a ficha fica sob o pedido, e os pedidos nao a exigem na porta', () => {
     const cliente = routes.find((r) => r.path === 'painel');
 
-    expect(cliente?.children?.some((f) => f.path === 'anamnese')).toBe(true);
+    expect(
+      cliente?.children?.some((f) => f.path === 'ficha'),
+    ).toBe(true);
+    expect(
+      cliente?.children?.find((f) => f.path === 'anamnese')?.redirectTo,
+    ).toBe('');
     expect(
       cliente?.children?.find((f) => f.path === '')?.canActivate,
-    ).toHaveLength(1);
+    ).toBeUndefined();
   });
 
   it('a area do cliente e a do advogado tem guards distintos', () => {

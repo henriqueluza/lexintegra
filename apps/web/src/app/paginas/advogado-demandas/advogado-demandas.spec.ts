@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import type { AnamneseResumo } from 'shared/esquemas/cliente';
+import type { FichaDoPedidoLeitura } from 'shared/ficha-do-pedido';
 import type { ObservacaoResumo } from 'shared/esquemas/observacao';
 import type { DemandaResumo } from 'shared/esquemas/pedido';
 import { ApiAdvogadoService } from '../../autenticacao/api-advogado.service';
@@ -46,7 +46,7 @@ function demanda(
 
 interface ApiDeTeste {
   demandas: DemandaResumo[];
-  anamnese: AnamneseResumo[];
+  ficha: FichaDoPedidoLeitura;
   observacoes: ObservacaoResumo[];
   chamadas: string[];
   tipos: string[];
@@ -59,7 +59,11 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
 }> {
   const api: ApiDeTeste = {
     demandas: opcoes.demandas ?? [],
-    anamnese: opcoes.anamnese ?? [],
+    ficha: opcoes.ficha ?? {
+      origem: 'nenhuma',
+      secoes: [],
+      atualizadaEm: null,
+    },
     observacoes: opcoes.observacoes ?? [],
     chamadas: [],
     tipos: [],
@@ -78,9 +82,9 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
               ? Promise.resolve(api.demandas)
               : Promise.reject(api.erroAoListar);
           },
-          obterAnamneseDaDemanda: (id: string) => {
-            api.chamadas.push(`anamnese ${id}`);
-            return Promise.resolve(api.anamnese);
+          obterFichaDaDemanda: (id: string) => {
+            api.chamadas.push(`ficha ${id}`);
+            return Promise.resolve(api.ficha);
           },
           listarObservacoesDaDemanda: (id: string) => {
             api.chamadas.push(`observacoes ${id}`);
@@ -241,52 +245,72 @@ describe('AdvogadoDemandas', () => {
     });
   });
 
-  describe('anamnese e observacoes', () => {
+  /**
+   * Bloco B do lote de novembro: a ficha DO PEDIDO e as observacoes sao duas
+   * secoes separadas. A ficha e so consulta (resposta 3.5 do escritorio).
+   */
+  describe('ficha do cliente e observacoes', () => {
     /**
-     * A ORDEM E A SEGURANCA, do lado do servidor: o controlador confere a
-     * atribuicao antes de ler a ficha. Aqui verifica-se que a tela so pede as
-     * duas coisas quando o advogado abre a demanda — nao no carregamento da
-     * lista, o que traria a ficha juridica de todos os clientes de uma vez.
+     * A ORDEM E A SEGURANCA, do lado do servidor: a rota confere a atribuicao
+     * antes de ler a ficha. Aqui verifica-se que a tela so pede cada coisa
+     * quando o advogado abre a secao dela — nao no carregamento da lista, o que
+     * traria a ficha juridica de todos os clientes de uma vez.
      */
-    it('so busca a ficha quando a demanda e aberta', async () => {
+    it('so busca a ficha quando a secao da ficha e aberta', async () => {
       const { fixture, api } = await montar({
         demandas: [demanda('p1', [SOLICITADO])],
       });
 
       expect(api.chamadas).toEqual(['listar']);
 
-      botaoCom(fixture, 'Anamnese e observações')?.click();
+      botaoCom(fixture, 'Ficha do cliente')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(api.chamadas).toContain('anamnese p1');
-      expect(api.chamadas).toContain('observacoes p1');
+      expect(api.chamadas).toEqual(['listar', 'ficha p1']);
+      expect(fixture.nativeElement.textContent).toContain('Só para consulta');
+      expect(fixture.nativeElement.querySelector('form')).toBeNull();
     });
 
-    /**
-     * RENDERIZADOR GENERICO: pares campo/valor, sem conhecer nome de campo. A
-     * ficha definitiva ainda nao chegou da CONTRATANTE (0.2, item 3) — esta tela
-     * nao muda quando ela chegar.
-     */
-    it('renderiza qualquer par campo/valor da ficha', async () => {
-      const { fixture } = await montar({
+    it('as observacoes abrem separadas da ficha', async () => {
+      const { fixture, api } = await montar({
         demandas: [demanda('p1', [SOLICITADO])],
-        anamnese: [
-          {
-            id: 'ficha-1',
-            criadoEm: null,
-            campos: [
-              { rotulo: 'Campo que ninguem previu', valor: 'Valor qualquer' },
-            ],
-          },
-        ],
       });
 
-      botaoCom(fixture, 'Anamnese e observações')?.click();
+      botaoCom(fixture, 'Observações')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(api.chamadas).toEqual(['listar', 'observacoes p1']);
+      expect(fixture.nativeElement.textContent).not.toContain(
+        'Só para consulta',
+      );
+    });
+
+    /** RENDERIZADOR GENERICO: secoes e pares rotulo/valor vindos do servidor. */
+    it('renderiza qualquer secao e par da ficha do pedido', async () => {
+      const { fixture } = await montar({
+        demandas: [demanda('p1', [SOLICITADO])],
+        ficha: {
+          origem: 'pedido',
+          atualizadaEm: null,
+          secoes: [
+            {
+              titulo: 'Perguntas deste serviço',
+              campos: [
+                { rotulo: 'Campo que ninguem previu', valor: 'Valor qualquer' },
+              ],
+            },
+          ],
+        },
+      });
+
+      botaoCom(fixture, 'Ficha do cliente')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
 
       const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Perguntas deste serviço');
       expect(texto).toContain('Campo que ninguem previu');
       expect(texto).toContain('Valor qualquer');
     });
@@ -296,12 +320,36 @@ describe('AdvogadoDemandas', () => {
         demandas: [demanda('p1', [SOLICITADO])],
       });
 
-      botaoCom(fixture, 'Anamnese e observações')?.click();
+      botaoCom(fixture, 'Ficha do cliente')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain(
         'ainda não preencheu',
+      );
+    });
+
+    it('pedido antigo mostra a ficha por cliente, e diz de onde ela veio', async () => {
+      const { fixture } = await montar({
+        demandas: [demanda('p1', [SOLICITADO])],
+        ficha: {
+          origem: 'anterior',
+          atualizadaEm: null,
+          secoes: [
+            {
+              titulo: 'Ficha inicial',
+              campos: [{ rotulo: 'Razão social', valor: 'Clinica' }],
+            },
+          ],
+        },
+      });
+
+      botaoCom(fixture, 'Ficha do cliente')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain(
+        'não tem ficha própria',
       );
     });
   });
@@ -317,7 +365,7 @@ describe('AdvogadoDemandas', () => {
     async function abrir(
       fixture: ComponentFixture<AdvogadoDemandas>,
     ): Promise<void> {
-      botaoCom(fixture, 'Anamnese e observações')?.click();
+      botaoCom(fixture, 'Observações')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
     }
@@ -458,13 +506,14 @@ describe('AdvogadoDemandas', () => {
         demandas: [demanda('p1', [SOLICITADO])],
       });
       await abrir(fixture);
-      expect(fixture.nativeElement.textContent).toContain('Anamnese');
+      expect(botaoCom(fixture, 'Ocultar observações')).toBeDefined();
 
-      botaoCom(fixture, 'Ocultar')?.click();
+      botaoCom(fixture, 'Ocultar observações')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(botaoCom(fixture, 'Anamnese e observações')).toBeDefined();
+      expect(botaoCom(fixture, 'Observações')).toBeDefined();
+      expect(fixture.nativeElement.querySelector('form')).toBeNull();
     });
   });
 });

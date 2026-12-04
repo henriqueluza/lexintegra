@@ -148,6 +148,28 @@ describe('DistribuicaoService', () => {
     });
 
     /**
+     * Bloco B (resposta 3.4 do escritorio): a atribuicao fecha a ficha do
+     * pedido, na mesma transacao, e devolver o pedido a fila NAO a reabre.
+     */
+    it('fecha a ficha do pedido, e a devolucao a fila nao reabre', async () => {
+      const { banco, distribuicao } = await montar();
+      expect(banco.documentos.get('pedidos/pedido-1')).not.toHaveProperty(
+        'fichaFechadaEm',
+      );
+
+      await distribuicao.atribuir('pedido-1', ANA, ADMIN);
+      const fechadaEm =
+        banco.documentos.get('pedidos/pedido-1')?.['fichaFechadaEm'];
+      expect(fechadaEm).toBeDefined();
+
+      await distribuicao.remover('pedido-1', ADMIN);
+      await distribuicao.atribuir('pedido-1', ANA, ADMIN);
+      expect(banco.documentos.get('pedidos/pedido-1')?.['fichaFechadaEm']).toBe(
+        fechadaEm,
+      );
+    });
+
+    /**
      * Sem exigir o DOCUMENTO de advogado, a atribuicao seria um campo de texto
      * livre com nome de chave estrangeira — daria para atribuir um pedido ao uid
      * de um cliente, ou a um uid que nao existe.
@@ -224,9 +246,7 @@ describe('DistribuicaoService', () => {
   /* ---------------------------------------------------------------------- */
 
   describe('com reuniao marcada', () => {
-    const DAQUI_A_UM_MES = new Date(
-      Date.now() + 30 * 86_400_000,
-    ).toISOString();
+    const DAQUI_A_UM_MES = new Date(Date.now() + 30 * 86_400_000).toISOString();
     const HA_UM_MES = new Date(Date.now() - 30 * 86_400_000).toISOString();
 
     function marcar(

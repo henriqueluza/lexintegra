@@ -14,6 +14,11 @@ import {
   TIPOS_COBRANCA,
   type TipoCobranca,
 } from 'shared/tipo-cobranca';
+import {
+  perguntasDoFormulario,
+  type ListaDePerguntas,
+  type PerguntaEditavel,
+} from './formulario-perguntas';
 import { paraCampoDePreco, paraCentavos, paraInteiro } from './valores';
 
 /**
@@ -60,6 +65,8 @@ export type FormularioProduto = FormGroup<{
   parcelas: Texto;
   entregaveis: FormArray<Texto>;
   textosOrientativos: FormArray<Texto>;
+  /** Bloco B: as perguntas da ficha que sao deste servico. */
+  perguntasDoServico: ListaDePerguntas;
 }>;
 
 export function criarFormulario(fb: FormBuilder): FormularioProduto {
@@ -80,6 +87,7 @@ export function criarFormulario(fb: FormBuilder): FormularioProduto {
     parcelas: ['1', [Validators.required]],
     entregaveis: fb.nonNullable.array<FormControl<string>>([]),
     textosOrientativos: fb.nonNullable.array<FormControl<string>>([]),
+    perguntasDoServico: new FormArray<PerguntaEditavel>([]),
   });
 }
 
@@ -183,6 +191,9 @@ export function montarProduto(
     precoCentavos,
     entregaveis: limpar(bruto.entregaveis),
     textosOrientativos: limpar(bruto.textosOrientativos),
+    perguntasDoServico: perguntasDoFormulario(
+      formulario.controls.perguntasDoServico,
+    ),
     ...(inteiros as Record<keyof typeof inteiros, number>),
   };
 }
@@ -195,7 +206,7 @@ function limpar(valores: readonly string[]): string[] {
 
 export type CampoDoFormulario = Exclude<
   keyof FormularioProduto['controls'],
-  'entregaveis' | 'textosOrientativos' | 'incluiReuniao'
+  'entregaveis' | 'textosOrientativos' | 'incluiReuniao' | 'perguntasDoServico'
 >;
 
 /**

@@ -42,6 +42,11 @@ export const MAPA_TITULAR = {
     pai: 'entregaveis',
     guarda: 'contrato',
   },
+  /*
+   * Bloco B do lote de novembro: a ficha por pedido (`pedidos/{id}/ficha/atual`),
+   * com o mesmo conteudo da `anamnese` por cliente e a mesma guarda.
+   */
+  fichas: { colecao: 'ficha', pai: 'pedidos', guarda: 'contrato' },
   observacoes: {
     colecao: 'observacoes',
     pai: 'pedidos',

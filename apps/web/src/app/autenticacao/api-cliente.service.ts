@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { FichaAnamnese, SituacaoAnamnese } from 'shared/anamnese';
 import type { AnexoResumo } from 'shared/esquemas/anexo';
 import type { HorarioDisponivel, ReuniaoResumo } from 'shared/esquemas/reuniao';
 import type {
@@ -13,6 +12,10 @@ import type {
   ObservacaoResumo,
 } from 'shared/esquemas/observacao';
 import type { CartaoPedido, EntregavelResumo } from 'shared/esquemas/pedido';
+import type {
+  CorpoFichaDoPedido,
+  FichaDoPedidoParaCliente,
+} from 'shared/ficha-do-pedido';
 import type { SituacaoPedido } from 'shared/situacao-pedido';
 
 /**
@@ -32,16 +35,27 @@ import type { SituacaoPedido } from 'shared/situacao-pedido';
 export class ApiClienteService {
   private readonly http = inject(HttpClient);
 
-  /** A ficha inicial (item 2.2.5), no modelo de `shared/anamnese`. */
-  situacaoDaAnamnese(): Promise<SituacaoAnamnese> {
+  /**
+   * A ficha DO PEDIDO (Bloco B do lote de novembro): parte fixa e perguntas do
+   * servico, com a janela de edicao decidida pelo servidor.
+   */
+  obterFichaDoPedido(pedidoId: string): Promise<FichaDoPedidoParaCliente> {
     return firstValueFrom(
-      this.http.get<SituacaoAnamnese>('/api/anamnese/situacao'),
+      this.http.get<FichaDoPedidoParaCliente>(
+        `/api/pedidos/${encodeURIComponent(pedidoId)}/ficha`,
+      ),
     );
   }
 
-  enviarAnamnese(ficha: FichaAnamnese): Promise<{ preenchida: true }> {
+  gravarFichaDoPedido(
+    pedidoId: string,
+    ficha: CorpoFichaDoPedido,
+  ): Promise<FichaDoPedidoParaCliente> {
     return firstValueFrom(
-      this.http.post<{ preenchida: true }>('/api/anamnese', ficha),
+      this.http.put<FichaDoPedidoParaCliente>(
+        `/api/pedidos/${encodeURIComponent(pedidoId)}/ficha`,
+        ficha,
+      ),
     );
   }
 

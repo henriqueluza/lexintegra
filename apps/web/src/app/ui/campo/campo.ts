@@ -56,7 +56,10 @@ let sequencia = 0;
 })
 export class Campo implements ControlValueAccessor {
   readonly rotulo = input.required<string>();
-  readonly tipo = input<'text' | 'email' | 'tel' | 'password' | 'url'>('text');
+  /** `date` entrou com a ficha por pedido: o valor e `AAAA-MM-DD`. */
+  readonly tipo = input<'text' | 'email' | 'tel' | 'password' | 'url' | 'date'>(
+    'text',
+  );
   readonly multilinha = input(false);
   readonly marcador = input('');
   readonly dica = input<string | null>(null);

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import type { FormControl } from '@angular/forms';
 import type { AnexoResumo } from 'shared/esquemas/anexo';
@@ -36,6 +37,7 @@ function pedido(
     saldoDeReunioes: 2,
     reunioesValidasAte: '2027-09-01T12:00:00.000Z',
     agendamentoDisponivel: true,
+    ficha: { preenchida: true, editavel: false },
   };
 }
 
@@ -86,6 +88,7 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
   TestBed.configureTestingModule({
     imports: [ClientePedidos],
     providers: [
+      provideRouter([]),
       {
         provide: ApiClienteService,
         useValue: {
@@ -205,6 +208,40 @@ describe('ClientePedidos', () => {
     expect(cartoes).toHaveLength(2);
     expect(textoDe(fixture)).toContain('Produto p1');
     expect(textoDe(fixture)).toContain('Produto p2');
+  });
+
+  /**
+   * Bloco B: a ficha e de cada pedido. O cartao aponta para a ficha DELE, e o
+   * texto segue o que o servidor disse (pendente, aberta ou so consulta).
+   */
+  it('cada cartao leva a ficha do proprio pedido', async () => {
+    const { fixture } = await montar({
+      pedidos: [
+        {
+          ...pedido('p1', [AGUARDANDO]),
+          ficha: { preenchida: false, editavel: true },
+        },
+        {
+          ...pedido('p2', [AGUARDANDO]),
+          ficha: { preenchida: true, editavel: true },
+        },
+        pedido('p3', [AGUARDANDO]),
+      ],
+    });
+
+    const links = [
+      ...fixture.nativeElement.querySelectorAll('.cartao-pedido__ficha-link'),
+    ] as HTMLAnchorElement[];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/painel/ficha?pedido=p1',
+      '/painel/ficha?pedido=p2',
+      '/painel/ficha?pedido=p3',
+    ]);
+    expect(links.map((link) => link.textContent?.trim())).toEqual([
+      'Preencher a ficha deste serviço',
+      'Ver ou corrigir a ficha',
+      'Ver ficha',
+    ]);
   });
 
   /**
