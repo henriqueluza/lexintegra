@@ -64,6 +64,33 @@ export interface ReuniaoDoEvento {
   readonly sequence: number;
 }
 
+/**
+ * O resumo da compra no aviso de `pedido-novo` (Bloco C). Nome do servico e
+ * valor, e nada do cliente: o aviso vai ao administrador por e-mail, e o que
+ * identifica o titular fica na plataforma, atras do login.
+ *
+ * GUARDADO NO REGISTRO, e nao relido na entrega, ao contrario da reuniao: nao e
+ * dado pessoal (e o nome do produto no catalogo e o preco), e assim a entrega
+ * nao depende de o pedido ainda existir quando a fila chegar a ela.
+ */
+export interface CompraDoEvento {
+  readonly servicos: readonly string[];
+  readonly valorCentavos: number;
+}
+
+/**
+ * O arquivo liberado no aviso de `documento-disponivel` (Bloco C). Ids, a
+ * versao — que e a chave: uma por versao do arquivo de cada entregavel — e o
+ * nome do SERVICO, que e o do snapshot do pedido. Nunca o nome do arquivo: esse
+ * e dado do titular.
+ */
+export interface DocumentoDoEvento {
+  readonly pedidoId: string;
+  readonly entregavelId: string;
+  readonly versao: number;
+  readonly servico: string;
+}
+
 export interface NovoEvento {
   readonly tipo: TipoEvento;
   readonly destinatarioUid: string;
@@ -96,6 +123,10 @@ export interface NovoEvento {
    * executor da LGPD le de volta para conferir o envio antes de eliminar.
    */
   readonly solicitacao?: string;
+  /** So em `pedido-novo`, junto de `cobrancaId`, que da a chave. */
+  readonly compra?: CompraDoEvento;
+  /** So em `documento-disponivel`. */
+  readonly documento?: DocumentoDoEvento;
 }
 
 export interface RegistroOutbox {
@@ -106,6 +137,8 @@ export interface RegistroOutbox {
   readonly cobrancaId?: string;
   readonly pedidoId?: string;
   readonly solicitacao?: string;
+  readonly compra?: CompraDoEvento;
+  readonly documento?: DocumentoDoEvento;
   readonly estado: EstadoEntrega;
   readonly criadoEm: Timestamp;
   /** Quantas vezes o registro foi REIVINDICADO. Ver `OutboxService.reivindicar`. */
@@ -249,6 +282,8 @@ const COM_CHAVE_COMPOSTA = [
   'reuniao-desmarcada-escritorio',
   'acesso-advogado-atualizado',
   'convite-administrador',
+  'pedido-novo',
+  'documento-disponivel',
 ] as const;
 
 function temChaveComposta(
@@ -308,15 +343,8 @@ export function ehDuplicata(erro: unknown): boolean {
  *   que o campo `ciclo` resolve no reenvio manual.
  */
 export function chaveDoEvento(evento: NovoEvento): string {
-  if (evento.estorno !== undefined) return evento.estorno.pagamentoId;
-  if (evento.solicitacao !== undefined) return evento.solicitacao;
-  if (evento.versao !== undefined) {
-    return `${evento.destinatarioUid}_v${String(evento.versao)}`;
-  }
-  if (evento.pedidoId !== undefined) return evento.pedidoId;
-  if (evento.cobrancaId !== undefined) {
-    return `${evento.cobrancaId}_${evento.destinatarioUid}`;
-  }
+  const simples = chaveSimples(evento);
+  if (simples !== null) return simples;
 
   const reuniao = evento.reuniao;
   if (reuniao === undefined) return evento.destinatarioUid;
@@ -335,4 +363,28 @@ export function chaveDoEvento(evento: NovoEvento): string {
   }
 
   return `${alvo}_s${String(reuniao.sequence)}_${evento.destinatarioUid}`;
+}
+
+/** As chaves que nao dependem da reuniao, na ordem em que sao conferidas. */
+function chaveSimples(evento: NovoEvento): string | null {
+  if (evento.estorno !== undefined) return evento.estorno.pagamentoId;
+  if (evento.solicitacao !== undefined) return evento.solicitacao;
+  /*
+   * O DOCUMENTO VEM ANTES DO `pedidoId`: a chave e pedido, entregavel e versao.
+   * Sem a versao, o aviso da segunda versao cairia no documento do primeiro, ja
+   * entregue, e o cliente nao saberia do arquivo novo; sem o entregavel, dois
+   * entregaveis do mesmo pedido colidiriam.
+   */
+  if (evento.documento !== undefined) {
+    const { pedidoId, entregavelId, versao } = evento.documento;
+    return `${pedidoId}_${entregavelId}_v${String(versao)}`;
+  }
+  if (evento.versao !== undefined) {
+    return `${evento.destinatarioUid}_v${String(evento.versao)}`;
+  }
+  if (evento.pedidoId !== undefined) return evento.pedidoId;
+  if (evento.cobrancaId !== undefined) {
+    return `${evento.cobrancaId}_${evento.destinatarioUid}`;
+  }
+  return null;
 }

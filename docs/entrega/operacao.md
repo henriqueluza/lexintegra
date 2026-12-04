@@ -308,6 +308,30 @@ arquivado lá.
    recorrente). Ver
    [`runbooks/entrega-de-email-falhando.md`](../runbooks/entrega-de-email-falhando.md).
 
+**A conta do volume com os avisos do Bloco C** (lote de novembro, respostas do
+escritório de 04/12/2026). Desde o Bloco C, cada **compra** paga manda um
+`pedido-novo` a **cada administrador ativo** (um por compra, não por pedido), e
+cada **versão** de arquivo do advogado liberada pela verificação manda um
+`documento-disponivel` ao cliente. Mensagem do cliente **não** gera e-mail
+(resposta 4.5). Com o volume informado — 5 a 10 compras por dia hoje, cerca de
+6 daqui a seis meses, uns 20 pedidos em andamento —, o pior dia de hoje fica
+assim:
+
+| Origem | Por dia | Conta |
+|---|---|---|
+| `pedido-novo` | 10 a 20 | 10 compras × 1 ou 2 administradores ativos |
+| `acesso-cliente` | até 10 | só na primeira compra de cada cliente |
+| `documento-disponivel` | até 10 | estimativa: 20 pedidos, cerca de 2 versões cada, entregues em duas semanas, com pico |
+| Convites e cancelamentos de reunião | 6 a 12 | 2 por reunião marcada, mais 2 por remarcação ou cancelamento |
+| Senha (redefinição, advogado, administrador) | até 5 | eventual |
+| **Total** | **41 a 57** | abaixo de 100, e **acima da metade do teto** no pico com dois administradores |
+
+Cada administrador a mais soma até 10 e-mails no pior dia. Se o uso diário
+passar de 50 com frequência (o painel do Resend mostra em *Usage*), a
+contratação do plano pago volta à mesa do escritório. Os números de
+`documento-disponivel` e de reunião são estimativas, e a primeira semana depois
+do deploy as confirma (CHECKLIST, Bloco C).
+
 **Voltar atrás:** para o remetente ou o reply-to, reverta o commit do passo 4.
 Para a chave, reabilite a versão antiga (`gcloud secrets versions enable`),
 desative a nova e publique uma revisão — só funciona enquanto a chave antiga
@@ -704,7 +728,8 @@ primeiro acesso a essa tela; até lá, ele não aparece na contagem.
 | Reenviar e-mail ou evento | `/admin/entregas` | `POST /api/admin/outbox/{id}/reenvio` | Só `falhou` ou `abandonado`. Passa pelo mesmo arrendamento (regra 3). Ver [`outbox-parado.md`](../runbooks/outbox-parado.md) |
 | Reunião sem sala | `/admin/reunioes` | `GET /api/admin/reunioes` e o reenvio do outbox | Ver [`reuniao-sem-link.md`](../runbooks/reuniao-sem-link.md) |
 | Cancelar reunião pelo escritório | `/admin/reunioes` | `POST /api/admin/reunioes/{pedidoId}/{reuniaoId}/cancelamento` | Sempre devolve o crédito, com qualquer antecedência, e o cliente recebe e-mail convidando a remarcar (ADR-21, H) |
-| Buscar cliente e ver anamnese | `/admin/clientes` | `GET /api/admin/clientes`, `GET .../{uid}/anamnese` | |
+| Buscar cliente e ver a ficha por cliente antiga | `/admin/clientes` | `GET /api/admin/clientes`, `GET .../{uid}/anamnese` | A ficha anterior a 04/12/2026 |
+| Ver a ficha de um pedido | `/admin/distribuicao` (**Ver ficha**) | `GET /api/admin/pedidos/{id}/ficha` | Só leitura. Distribuir fecha a ficha para o cliente |
 | Pagamentos com problema (órfão, divergente, conflito de conta) | `/admin/pagamentos` | `GET /api/admin/pagamentos?situacao=&tipo=`, `POST /api/admin/pagamentos/{cobrancaId}/resolucao` | A correção é no painel do AbacatePay; a tela marca como resolvido, com nota obrigatória e auditoria. O comprador só aparece enquanto o checkout existir. Ver [`pagamento-orfao.md`](../runbooks/pagamento-orfao.md) (prazos do `decisoes.md`, 5.3) |
 | Registrar resultado de contestação | `/admin/contestacoes` | `GET /api/admin/contestacoes`, `POST /api/admin/contestacoes/{cobrancaId}/resultado` | Ganha tira a pausa; perdida estorna sem devolução. Ver [`alerta-critico.md`](../runbooks/alerta-critico.md) |
 | Exportar dados de um titular | **sem tela** | `POST /api/admin/lgpd/{clientes\|pre-cadastros}/{id}/exportacao` | Ver [`lgpd.md`](lgpd.md) e [`runbooks/lgpd-titular.md`](../runbooks/lgpd-titular.md) |

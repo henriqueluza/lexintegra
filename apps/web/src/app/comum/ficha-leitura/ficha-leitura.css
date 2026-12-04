@@ -1,0 +1,50 @@
+/* Regra inviolavel 8: so token semantico. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.ficha-leitura__aviso {
+  color: var(--texto-2);
+  font-size: var(--t-menor);
+  line-height: var(--altura-corpo);
+}
+
+.ficha-leitura__secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.ficha-leitura__titulo {
+  font-family: var(--fonte-display);
+  font-size: var(--t-corpo);
+  font-weight: var(--peso-titulo);
+  letter-spacing: var(--letra-titulo);
+}
+
+.ficha-leitura__campos {
+  display: grid;
+  gap: var(--s2) var(--s4);
+  grid-template-columns: 1fr;
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .ficha-leitura__campos {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+.ficha-leitura__rotulo {
+  color: var(--texto-3);
+  font-size: var(--t-micro);
+}
+
+.ficha-leitura__valor {
+  margin: 0;
+  line-height: var(--altura-corpo);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

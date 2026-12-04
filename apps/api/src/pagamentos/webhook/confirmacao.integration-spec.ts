@@ -224,6 +224,43 @@ describe('confirmacao do pagamento: idempotencia', () => {
   );
 });
 
+/*
+ * Bloco C (resposta 4.1 de 04/12/2026). O que o dublê em memoria nao prova: a
+ * consulta aos administradores e as leituras do outbox vem ANTES de qualquer
+ * escrita, senao o Firestore de verdade recusa a transacao inteira.
+ */
+describe('confirmacao do pagamento: aviso de pedido novo', () => {
+  it('um aviso por administrador ativo, uma vez por compra', async () => {
+    const banco = firestoreDeTeste();
+    await banco.collection('administradores').doc('uid-adm-1').set({
+      nome: 'Adm Um',
+      email: 'um@escritorio.test',
+      ativo: true,
+    });
+    await banco.collection('administradores').doc('uid-adm-2').set({
+      nome: 'Adm Dois',
+      email: 'dois@escritorio.test',
+      ativo: false,
+    });
+    const compra = await comprar();
+
+    await webhook(compra).expect(200);
+    await webhook(compra).expect(200);
+
+    const avisos = await banco
+      .collection('outbox')
+      .where('tipo', '==', 'pedido-novo')
+      .get();
+    expect(avisos.docs.map((d) => d.id)).toEqual([
+      `pedido-novo_${compra.cobrancaId}_uid-adm-1`,
+    ]);
+    expect(avisos.docs[0].data()['compra']).toMatchObject({
+      valorCentavos: 370_000,
+    });
+    expect(await contagem()).toMatchObject({ pedidos: 2, acessos: 1 });
+  });
+});
+
 describe('confirmacao do pagamento: o que ela cria', () => {
   it('pedidos com o snapshot do checkout, conta de cliente e aceite no pagamento', async () => {
     const compra = await comprar();

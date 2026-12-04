@@ -1,4 +1,7 @@
 import { jest } from '@jest/globals';
+import type { EnfileiradorDeEventos } from '../outbox/enfileirador.service.js';
+import { OutboxService } from '../outbox/outbox.service.js';
+import { configuracaoDoOutbox } from '../outbox/politica.js';
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { ESTADOS_ARQUIVO } from 'shared';
@@ -67,7 +70,15 @@ beforeEach(async () => {
     fila,
     new EntregaveisService(banco),
   );
-  varredura = new VarreduraService(banco, armazenamento, scanner);
+  varredura = new VarreduraService(
+    banco,
+    armazenamento,
+    scanner,
+    new OutboxService(banco, configuracaoDoOutbox({})),
+    {
+      enfileirarPorId: () => Promise.resolve(),
+    } as unknown as EnfileiradorDeEventos,
+  );
   portao = new PortaoDeArquivos(
     banco,
     acesso,
@@ -304,6 +315,25 @@ describe('o gate de termos, contra o Firestore', () => {
     expect(varridoEm.toMillis()).toBeGreaterThanOrEqual(
       confirmadoEm.toMillis(),
     );
+  });
+
+  /*
+   * Bloco C (resposta 4.3): o veredito e o aviso ao cliente na MESMA transacao,
+   * contra o Firestore de verdade — que recusaria a transacao se uma leitura
+   * viesse depois de uma escrita.
+   */
+  it('o entregavel limpo deixa o aviso ao cliente no outbox', async () => {
+    await entregavelLimpo();
+
+    const aviso = await banco
+      .doc('outbox/documento-disponivel_pedido-1_001_v1')
+      .get();
+    expect(aviso.data()).toMatchObject({
+      tipo: 'documento-disponivel',
+      destinatarioUid: CLIENTE.uid,
+      estado: 'pendente',
+      documento: { pedidoId: 'pedido-1', entregavelId: '001', versao: 1 },
+    });
   });
 
   it('o download so libera depois do aceite, e o aceite fica registrado', async () => {

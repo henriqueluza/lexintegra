@@ -36,9 +36,9 @@ describe('carrinho separado', () => {
   });
 
   /**
-   * PARCELAMENTO SO EM ASSINATURA (ajuste 11). O carrinho passou a mostrar a
-   * condicao do cartao no resumo, e a deixa de mostrar quando um servico avulso
-   * leva a compra para a vista (decisao de 18/11/2026).
+   * O carrinho mostra a condicao do cartao no resumo, e o item com menos
+   * parcelas limita a compra inteira (decisao de 18/11/2026). Desde 04/12/2026
+   * o avulso parcela no seu proprio numero (resposta do escritorio, item 2.1).
    */
   describe('condicao do cartao no resumo', () => {
     const PLANO = {
@@ -98,13 +98,29 @@ describe('carrinho separado', () => {
       expect(texto('.resumo__sem-parcelas')).toBe('');
     });
 
-    it('carrinho misto vai a vista e explica como parcelar', () => {
+    it('com um item a vista, vai a vista e explica como parcelar', () => {
       const { texto } = montarCom(PLANO, AVULSO);
 
       expect(texto('.resumo__parcelas')).toBe('');
       expect(texto('.resumo__sem-parcelas')).toContain(
-        'contrate-a em uma compra separada',
+        'contrate-os em uma compra separada',
       );
+    });
+
+    it('avulso parcelado anuncia a propria parcela', () => {
+      const { texto } = montarCom({ ...AVULSO, parcelas: 2 });
+
+      expect(texto('.resumo__parcelas')).toBe(
+        'ou em até 2x de R$ 110,00 no cartão',
+      );
+      expect(texto('.resumo__sem-parcelas')).toBe('');
+    });
+
+    it('com limites diferentes, parcela no menor e avisa', () => {
+      const { texto } = montarCom(PLANO, { ...AVULSO, parcelas: 2 });
+
+      expect(texto('.resumo__parcelas')).toContain('ou em até 2x de');
+      expect(texto('.resumo__sem-parcelas')).toContain('em até 2x, o menor');
     });
 
     it('diz o tipo de cada item', () => {

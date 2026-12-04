@@ -155,3 +155,32 @@
   font-size: var(--t-menor);
   line-height: var(--altura-densa);
 }
+
+/* Bloco B: a ficha do pedido. A pendente ganha a faixa de acento, como aviso. */
+.cartao-pedido__ficha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+  margin: 0 0 var(--s4);
+  font-size: var(--t-menor);
+}
+
+.cartao-pedido__ficha--pendente {
+  padding: var(--s3) var(--s4);
+  border-inline-start: var(--borda-media) solid var(--acento);
+  border-radius: var(--raio-selo);
+  background: var(--superficie-sutil);
+  color: var(--texto);
+}
+
+.cartao-pedido__ficha-link {
+  color: var(--acento);
+  font-weight: var(--peso-medio);
+  text-decoration: underline;
+  text-underline-offset: var(--s1);
+}
+
+.cartao-pedido__ficha-link:hover {
+  color: var(--acento-forte);
+}

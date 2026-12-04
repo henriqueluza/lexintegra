@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { CartaoPedido, EntregavelResumo } from 'shared/esquemas/pedido';
 import type { ReuniaoResumo } from 'shared/esquemas/reuniao';
 import { ApiClienteService } from '../../autenticacao/api-cliente.service';
@@ -59,6 +60,7 @@ function pedido(
     saldoDeReunioes: 2,
     reunioesValidasAte: '2099-01-01T00:00:00.000Z',
     agendamentoDisponivel: true,
+    ficha: { preenchida: true, editavel: false },
     ...extra,
   };
 }
@@ -69,6 +71,7 @@ async function montar(
   TestBed.configureTestingModule({
     imports: [ClientePedidos],
     providers: [
+      provideRouter([]),
       {
         provide: ApiClienteService,
         useValue: {

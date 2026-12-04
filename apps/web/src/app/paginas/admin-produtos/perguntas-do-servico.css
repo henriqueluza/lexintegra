@@ -1,0 +1,72 @@
+/* Regra inviolavel 8: so token semantico. Mesma moldura das listas do produto. */
+.perguntas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  border: var(--borda-fina) solid var(--linha);
+  border-radius: var(--raio);
+  padding: var(--s4);
+}
+
+.perguntas__legenda {
+  font-size: var(--t-menor);
+  font-weight: var(--peso-medio);
+  padding-inline: var(--s2);
+}
+
+.perguntas__ajuda {
+  color: var(--texto-2);
+  font-size: var(--t-menor);
+  max-width: var(--medida-texto);
+}
+
+/* Uma pergunta por bloco, separadas por divisor: sem cartao dentro de cartao. */
+.perguntas__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding-top: var(--s3);
+  border-top: var(--borda-fina) solid var(--divisor);
+}
+
+.perguntas__numero {
+  color: var(--texto-3);
+  font-size: var(--t-micro);
+  font-weight: var(--peso-medio);
+}
+
+.perguntas__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s3) var(--s4);
+}
+
+.perguntas__marcar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border: var(--borda-fina) solid var(--divisor);
+  border-radius: var(--raio);
+  color: var(--texto);
+  font-size: var(--t-menor);
+  cursor: pointer;
+}
+
+.perguntas__marcar:has(.perguntas__marcar-controle:checked) {
+  border-color: var(--acento);
+  background: var(--acento-fundo);
+}
+
+.perguntas__marcar-controle {
+  margin: 0;
+  flex: none;
+  accent-color: var(--acento);
+}
+
+.perguntas__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}

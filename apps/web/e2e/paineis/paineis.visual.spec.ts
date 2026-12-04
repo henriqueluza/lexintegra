@@ -31,16 +31,18 @@ import { CONTAS, entrar, expect, test } from '../jornadas/pilha';
  * A grade da disponibilidade, essa sim, sai cheia — e e a tela que mais ganhou
  * com o relogio parado.
  *
- * `painel/anamnese` ENTROU no Bloco A da B2, com a ficha definitiva do
- * escritorio. Ficava de fora enquanto era o stub da Etapa 8, que ia mudar
- * inteiro. A captura e da ficha aberta, antes de qualquer resposta: o que ela
- * defende e o formulario, com o preenchimento que vem do cadastro.
+ * A FICHA E DO PEDIDO desde o Bloco B do lote de novembro (antes era
+ * `painel/anamnese`, uma por cliente). A captura e a do pedido que ainda esta
+ * na fila (`clara-parecer`): a ficha aberta, sem resposta propria, com a parte
+ * fixa pre-preenchida pela ficha por cliente que a semente grava. As
+ * referencias `cliente-anamnese-*.png` ficaram orfas, e quem as remove e o
+ * Henrique (nao se regrava referencia por sessao de agente).
  */
 const TELAS = [
   { nome: 'cliente-pedidos', rota: '/painel', conta: CONTAS.cliente },
   {
-    nome: 'cliente-anamnese',
-    rota: '/painel/anamnese',
+    nome: 'cliente-ficha',
+    rota: '/painel/ficha?pedido=clara-parecer',
     conta: CONTAS.cliente,
   },
   {
@@ -209,9 +211,9 @@ test.describe('regressao visual dos paineis', () => {
   });
 
   /**
-   * O FORMULARIO DE PRODUTO EM "SERVICO AVULSO" (ajustes 9 e 11): as parcelas
-   * somem (avulso e sempre a vista) e os tres campos de reuniao ficam atras de
-   * "Inclui reuniao". A captura de `admin-produtos` acima e a do formulario
+   * O FORMULARIO DE PRODUTO EM "SERVICO AVULSO" (ajustes 9 e 11): os tres
+   * campos de reuniao ficam atras de "Inclui reuniao", e desde 04/12/2026 as
+   * parcelas continuam visiveis (avulso tambem parcela). A captura de `admin-produtos` acima e a do formulario
    * antes de escolher o tipo.
    */
   test('admin-produtos-avulso', async ({ page }) => {
@@ -229,7 +231,7 @@ test.describe('regressao visual dos paineis', () => {
         timeout: 500,
       });
     }).toPass({ timeout: 15_000 });
-    await expect(page.getByLabel(/Parcelas/)).toHaveCount(0);
+    await expect(page.getByLabel(/Parcelas/)).toHaveCount(1);
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(
       () =>

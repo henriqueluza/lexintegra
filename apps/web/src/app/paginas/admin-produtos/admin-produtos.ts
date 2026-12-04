@@ -40,13 +40,14 @@ import {
   type ColunaTabela,
 } from '../../ui/tabela/tabela';
 import { mensagemDoErro } from '../erros';
+import { trocarPerguntas } from './formulario-perguntas';
+import { PerguntasDoServico } from './perguntas-do-servico';
 import {
   aplicarVisibilidade,
   campoDoServidor,
   criarFormulario,
   montarProduto,
   mostraCamposDeReuniao,
-  mostraParcelas,
   paraFormulario,
   type CampoDoFormulario,
 } from './formulario-produto';
@@ -72,6 +73,7 @@ import {
     CelulaTabela,
     GrupoOpcoes,
     MensagemErro,
+    PerguntasDoServico,
     Selecao,
     Tabela,
   ],
@@ -137,9 +139,6 @@ export class AdminProdutos implements OnInit {
   );
   protected readonly ehAvulso = computed(
     () => this.valores().tipoCobranca === 'avulso',
-  );
-  protected readonly mostraParcelas = computed(() =>
-    mostraParcelas(this.valores().tipoCobranca),
   );
   protected readonly mostraReuniao = computed(() =>
     mostraCamposDeReuniao(
@@ -227,6 +226,10 @@ export class AdminProdutos implements OnInit {
 
     this.trocarLista('entregaveis', produto.entregaveis);
     this.trocarLista('textosOrientativos', produto.textosOrientativos);
+    trocarPerguntas(
+      this.formulario.controls.perguntasDoServico,
+      produto.perguntasDoServico,
+    );
     this.formulario.patchValue(paraFormulario(produto));
   }
 
@@ -237,6 +240,7 @@ export class AdminProdutos implements OnInit {
     this.formulario.reset();
     this.trocarLista('entregaveis', ['']);
     this.trocarLista('textosOrientativos', []);
+    trocarPerguntas(this.formulario.controls.perguntasDoServico, []);
   }
 
   protected async salvar(): Promise<void> {

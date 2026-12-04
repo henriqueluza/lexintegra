@@ -7,16 +7,19 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import type { AnamneseResumo } from 'shared/esquemas/cliente';
 import type { ObservacaoResumo } from 'shared/esquemas/observacao';
 import type { DemandaResumo, EntregavelResumo } from 'shared/esquemas/pedido';
 import { POLITICA_UPLOAD, tipoPelaExtensao } from 'shared/esquemas/upload';
+import type { FichaDoPedidoLeitura } from 'shared/ficha-do-pedido';
 import { ApiAdvogadoService } from '../../autenticacao/api-advogado.service';
+import { AvisosDoAdvogadoService } from '../../comum/avisos-do-advogado';
 import { enviarParaUrlAssinada } from '../../comum/enviar-arquivo';
+import { FichaLeitura } from '../../comum/ficha-leitura/ficha-leitura';
 import { Botao } from '../../ui/botao/botao';
 import { Campo } from '../../ui/campo/campo';
 import { Cartao, CartaoRodape } from '../../ui/cartao/cartao';
 import { Carregando } from '../../ui/carregando/carregando';
+import { Icone } from '../../ui/icone/icone';
 import { EstadoVazio } from '../../ui/estado-vazio/estado-vazio';
 import { MensagemErro } from '../../ui/mensagem-erro/mensagem-erro';
 import { Resumo, type ItemDeResumo } from '../../ui/resumo/resumo';
@@ -39,6 +42,35 @@ import { mensagemDoErro } from '../erros';
 export const AVISO_DE_PAUSA_ADVOGADO =
   'Pedido pausado por uma contestação do pagamento. Nada muda nele até o escritório registrar o resultado.';
 
+/*
+ * Bloco C (resposta 4.3 de 04/12/2026). A confirmacao do envio so afirma o que
+ * e verdade: o e-mail ao cliente sai quando a verificacao de seguranca LIBERA o
+ * arquivo, e nao no envio — e a frase diz isso. Depois, a linha de cada
+ * entregavel mostra o estado real da verificacao.
+ */
+export const CONFIRMACAO_DO_ENVIO =
+  'Arquivo enviado. O cliente recebe um e-mail assim que a verificação de segurança liberar o arquivo.';
+
+export const TEXTO_DA_SITUACAO: Readonly<
+  Record<NonNullable<EntregavelResumo['situacaoDoArquivo']>, string | null>
+> = {
+  em_verificacao:
+    'Arquivo em verificação de segurança. O cliente recebe um e-mail quando ele for liberado.',
+  liberado: 'Arquivo liberado para o cliente.',
+  recusado:
+    'O arquivo foi recusado na verificação de segurança. Envie de novo.',
+  removido: null,
+};
+
+/** "1 mensagem nova", "2 mensagens novas": o aviso ativo no cartao. */
+export function textoDasMensagensNovas(quantidade: number): string {
+  return quantidade === 1
+    ? '1 mensagem nova do cliente'
+    : `${String(quantidade)} mensagens novas do cliente`;
+}
+
+type SecaoDaDemanda = 'ficha' | 'observacoes';
+
 const ACEITOS_NO_SELETOR = [
   '.pdf',
   '.docx',
@@ -56,6 +88,8 @@ const ACEITOS_NO_SELETOR = [
     CartaoRodape,
     Carregando,
     EstadoVazio,
+    Icone,
+    FichaLeitura,
     MensagemErro,
     SeloEstado,
   ],
@@ -65,6 +99,11 @@ const ACEITOS_NO_SELETOR = [
 })
 export class AdvogadoDemandas implements OnInit {
   private readonly api = inject(ApiAdvogadoService);
+  private readonly avisos = inject(AvisosDoAdvogadoService);
+
+  /** Bloco C: o entregavel cujo envio acabou de dar certo. */
+  protected readonly envioConfirmado = signal<string | null>(null);
+  protected readonly confirmacaoDoEnvio = CONFIRMACAO_DO_ENVIO;
 
   protected readonly demandas = signal<readonly DemandaResumo[]>([]);
   protected readonly carregando = signal(true);
@@ -93,7 +132,9 @@ export class AdvogadoDemandas implements OnInit {
   });
 
   protected readonly abertaId = signal<string | null>(null);
-  protected readonly anamnese = signal<readonly AnamneseResumo[]>([]);
+  /** Ficha e observacoes abrem separadas: nao se misturam na mesma secao. */
+  protected readonly secaoAberta = signal<SecaoDaDemanda | null>(null);
+  protected readonly ficha = signal<FichaDoPedidoLeitura | null>(null);
   protected readonly observacoes = signal<readonly ObservacaoResumo[]>([]);
   protected readonly carregandoDetalhe = signal(false);
   protected readonly emCurso = signal<string | null>(null);
@@ -113,28 +154,43 @@ export class AdvogadoDemandas implements OnInit {
     void this.recarregar();
   }
 
-  protected async abrir(demanda: DemandaResumo): Promise<void> {
-    if (this.abertaId() === demanda.id) {
+  protected aberto(demandaId: string, secao: SecaoDaDemanda): boolean {
+    return this.abertaId() === demandaId && this.secaoAberta() === secao;
+  }
+
+  protected async abrir(
+    demanda: DemandaResumo,
+    secao: SecaoDaDemanda,
+  ): Promise<void> {
+    if (this.aberto(demanda.id, secao)) {
       this.abertaId.set(null);
+      this.secaoAberta.set(null);
       return;
     }
 
     this.abertaId.set(demanda.id);
+    this.secaoAberta.set(secao);
     this.carregandoDetalhe.set(true);
     this.falha.set(null);
     try {
       /*
-       * As duas chamadas passam pela conferencia de atribuicao no servidor. A da
-       * anamnese e a mais sensivel do sistema (arquitetura, secao 13): o
-       * controlador chama `obterDemanda` ANTES de ler a ficha, entao conhecer o
-       * id de um pedido nao basta para alcanca-la.
+       * As duas leituras passam pela conferencia de atribuicao no servidor. A
+       * ficha e a mais sensivel do sistema (arquitetura, secao 13): conhecer o
+       * id de um pedido nao basta para alcanca-la, e o que vem e a ficha DESTE
+       * pedido, so para leitura.
        */
-      const [anamnese, observacoes] = await Promise.all([
-        this.api.obterAnamneseDaDemanda(demanda.id),
-        this.api.listarObservacoesDaDemanda(demanda.id),
-      ]);
-      this.anamnese.set(anamnese);
-      this.observacoes.set(observacoes);
+      if (secao === 'ficha') {
+        this.ficha.set(await this.api.obterFichaDaDemanda(demanda.id));
+      } else {
+        this.observacoes.set(
+          await this.api.listarObservacoesDaDemanda(demanda.id),
+        );
+        /*
+         * Bloco C: o servidor zerou o aviso na mesma leitura das observacoes;
+         * a tela acompanha. Abrir so a ficha nao conta como ter lido.
+         */
+        this.avisos.marcarVisto(demanda.id);
+      }
     } catch (erro) {
       this.falha.set(mensagemDoErro(erro));
     } finally {
@@ -152,6 +208,21 @@ export class AdvogadoDemandas implements OnInit {
     if (entregavel.estado === 'solicitado') return 'iniciar';
     if (entregavel.estado === 'em_revisao') return 'retomar';
     return null;
+  }
+
+  /** Bloco C: quantas mensagens do cliente esperam nesta demanda. */
+  protected mensagensNovas(pedidoId: string): number {
+    return this.avisos.porPedido().get(pedidoId) ?? 0;
+  }
+
+  protected readonly textoDasMensagensNovas = textoDasMensagensNovas;
+
+  /** O estado real da verificacao do arquivo atual, quando ha o que dizer. */
+  protected situacaoDoArquivo(entregavel: EntregavelResumo): string | null {
+    const situacao = entregavel.situacaoDoArquivo;
+    return situacao === undefined || situacao === null
+      ? null
+      : TEXTO_DA_SITUACAO[situacao];
   }
 
   protected podeEnviarArquivo(entregavel: EntregavelResumo): boolean {
@@ -207,6 +278,7 @@ export class AdvogadoDemandas implements OnInit {
       // devolveu, inclusive o tipo declarado acima.
       await enviarParaUrlAssinada(autorizado, arquivo);
       await this.api.confirmarEntregavel(pedidoId, entregavel.id);
+      this.envioConfirmado.set(entregavel.id);
     });
   }
 
@@ -251,6 +323,7 @@ export class AdvogadoDemandas implements OnInit {
 
     this.emCurso.set(chave);
     this.falha.set(null);
+    this.envioConfirmado.set(null);
     try {
       await acao();
       await this.recarregar();

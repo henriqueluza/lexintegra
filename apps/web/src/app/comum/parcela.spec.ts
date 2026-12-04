@@ -1,5 +1,5 @@
 import {
-  AVISO_AVULSO_SEM_PARCELAMENTO,
+  avisoParcelamentoLimitado,
   descreverCondicaoNoCartao,
   descreverPreco,
 } from './parcela';
@@ -54,8 +54,16 @@ describe('descreverCondicaoNoCartao', () => {
     expect(descreverCondicaoNoCartao(0, 12)).toBe('');
   });
 
-  it('o aviso do carrinho misto diz o que acontece e o que fazer', () => {
-    expect(AVISO_AVULSO_SEM_PARCELAMENTO).toMatch(/à vista/u);
-    expect(AVISO_AVULSO_SEM_PARCELAMENTO).toMatch(/compra separada/u);
+  it('o aviso do item a vista diz o que acontece e o que fazer', () => {
+    const aviso = avisoParcelamentoLimitado(1);
+    expect(aviso).toMatch(/o pagamento no cartão é à vista/u);
+    expect(aviso).toMatch(/compra separada/u);
+  });
+
+  it('o aviso do limite menor diz em quantas vezes a compra parcela', () => {
+    const aviso = avisoParcelamentoLimitado(3);
+    expect(aviso).toMatch(/em até 3x/u);
+    expect(aviso).toMatch(/compras separadas/u);
+    expect(aviso).not.toMatch(/à vista/u);
   });
 });

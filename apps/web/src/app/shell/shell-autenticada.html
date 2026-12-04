@@ -24,7 +24,11 @@
           ariaCurrentWhenActive="page"
           ><app-icone [nome]="item.icone" tamanho="p" /><span
             >{{ item.rotulo }}</span
-          ></a
+          >@if (item.avisos) {<span class="shell__avisos" aria-hidden="true"
+            >{{ item.avisos }}</span
+          ><span class="visualmente-oculto"
+            >, {{ rotuloDosAvisos(item.avisos) }}</span
+          >}</a
         >
         }
       </nav>

@@ -74,9 +74,9 @@ describe('esquemaNovoProduto', () => {
     expect(esquemaNovoProduto.parse({ ...VALIDO, parcelas: 1 }).parcelas).toBe(
       1,
     );
-    expect(
-      esquemaNovoProduto.parse({ ...VALIDO, parcelas: 12 }).parcelas,
-    ).toBe(12);
+    expect(esquemaNovoProduto.parse({ ...VALIDO, parcelas: 12 }).parcelas).toBe(
+      12,
+    );
   });
 
   it('aceita produto sem texto orientativo', () => {
@@ -128,11 +128,15 @@ describe('esquemaNovoProduto', () => {
     ['tipo de cobranca desconhecido', { tipoCobranca: 'recorrente' }],
     ['descricao detalhada ausente', { descricaoDetalhada: undefined }],
     ['descricao detalhada vazia', { descricaoDetalhada: '' }],
-    ['descricao detalhada so com espacos', { descricaoDetalhada: ' '.repeat(80) }],
+    [
+      'descricao detalhada so com espacos',
+      { descricaoDetalhada: ' '.repeat(80) },
+    ],
     ['descricao detalhada curta', { descricaoDetalhada: 'a'.repeat(19) }],
-    ['descricao detalhada acima do teto', { descricaoDetalhada: 'a'.repeat(5001) }],
-    ['avulso parcelado', { tipoCobranca: 'avulso', parcelas: 2 }],
-    ['avulso em doze vezes', { tipoCobranca: 'avulso', parcelas: 12 }],
+    [
+      'descricao detalhada acima do teto',
+      { descricaoDetalhada: 'a'.repeat(5001) },
+    ],
   ])('recusa %s', (_caso, alteracao) => {
     expect(
       esquemaNovoProduto.safeParse({ ...VALIDO, ...alteracao }).success,
@@ -182,24 +186,34 @@ describe('esquemaNovoProduto', () => {
   });
 
   /**
-   * PARCELAMENTO SO EM ASSINATURA (ajuste 11). A recusa mora no servidor: a tela
-   * esconde o campo, e esconder nunca e a unica defesa.
+   * PARCELAS NOS DOIS TIPOS (resposta do escritorio de 04/12/2026, item 2.1):
+   * a tabela devolvida parcela avulsos em 2x e 3x. O teto continua o do painel
+   * do AbacatePay, para qualquer tipo.
    */
-  it('aceita avulso a vista e assinatura parcelada', () => {
+  it.each([
+    ['avulso a vista', 'avulso', 1],
+    ['avulso parcelado', 'avulso', 3],
+    ['avulso no teto', 'avulso', 12],
+    ['assinatura parcelada', 'assinatura', 12],
+  ] as const)('aceita %s', (_caso, tipoCobranca, parcelas) => {
     expect(
-      esquemaNovoProduto.safeParse({
-        ...VALIDO,
-        tipoCobranca: 'avulso',
-        parcelas: 1,
-      }).success,
+      esquemaNovoProduto.safeParse({ ...VALIDO, tipoCobranca, parcelas })
+        .success,
     ).toBe(true);
+  });
+
+  it('avulso acima do teto e recusado em parcelas', () => {
+    const resultado = esquemaNovoProduto.safeParse({
+      ...VALIDO,
+      tipoCobranca: 'avulso',
+      parcelas: 13,
+    });
+
     expect(
-      esquemaNovoProduto.safeParse({
-        ...VALIDO,
-        tipoCobranca: 'assinatura',
-        parcelas: 12,
-      }).success,
-    ).toBe(true);
+      (resultado.error?.issues ?? []).map((problema) =>
+        problema.path.join('.'),
+      ),
+    ).toEqual(['parcelas']);
   });
 
   it('avulso sem parcelas informadas vale uma', () => {
@@ -210,21 +224,10 @@ describe('esquemaNovoProduto', () => {
     ).toBe(1);
   });
 
-  it('pendura o erro do avulso parcelado em parcelas', () => {
-    const resultado = esquemaNovoProduto.safeParse({
-      ...VALIDO,
-      tipoCobranca: 'avulso',
-      parcelas: 6,
-    });
-
-    expect(
-      (resultado.error?.issues ?? []).map((problema) => problema.path.join('.')),
-    ).toEqual(['parcelas']);
-  });
-
   /**
    * EXCECAO DE 18/11/2026: avulso PODE ter reuniao (a "Reuniao avulsa
-   * estrategica"). O tipo governa o parcelamento, nao a reuniao.
+   * estrategica", confirmada pelo escritorio em 04/12/2026). O tipo nao governa
+   * a reuniao.
    */
   it('aceita avulso com reuniao', () => {
     expect(
@@ -329,7 +332,10 @@ describe('congelarProduto', () => {
   };
 
   it('copia os doze campos do produto', () => {
-    expect(congelarProduto(RESUMO)).toEqual(VALIDO);
+    expect(congelarProduto(RESUMO)).toEqual({
+      ...VALIDO,
+      perguntasDoServico: [],
+    });
   });
 
   /**

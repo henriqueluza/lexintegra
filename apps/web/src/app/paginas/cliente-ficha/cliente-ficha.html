@@ -1,0 +1,141 @@
+<section class="ficha">
+  <a class="ficha__voltar" routerLink="/painel">Voltar a Meus pedidos</a>
+  <h1>Ficha do pedido</h1>
+
+  @if (dados(); as ficha) {
+  <p class="ficha__apoio">
+    {{ ficha.produto }}. A primeira parte é igual para todos os serviços e já
+    vem com as suas últimas respostas; confira antes de enviar.
+  </p>
+
+  @if (motivo(); as texto) {
+  <!-- Janela fechada: so consulta, e a tela diz por que. -->
+  <p class="ficha__pendente" role="status">{{ texto }}</p>
+  <app-ficha-leitura [ficha]="ficha.leitura" />
+  } @else if (!editando()) {
+  <!-- Ja enviada e ainda aberta: o resumo primeiro, a correcao num clique. -->
+  @if (salva()) {
+  <p class="ficha__pendente" role="status">Ficha salva.</p>
+  }
+  <p class="ficha__pendente">{{ avisoJanela }}</p>
+  <app-ficha-leitura [ficha]="ficha.leitura" />
+  <div class="ficha__acoes">
+    <app-botao variante="primario" (click)="corrigir()">
+      Corrigir respostas
+    </app-botao>
+  </div>
+  } @else {
+  <p class="ficha__pendente">{{ avisoJanela }}</p>
+  <p class="ficha__aviso">{{ aviso }}</p>
+
+  <form class="ficha__formulario" (submit)="$event.preventDefault(); enviar()">
+    @if (ficha.perguntasDoServico.length > 0) {
+    <section class="ficha__bloco" aria-labelledby="bloco-servico">
+      <h2 class="ficha__titulo-bloco" id="bloco-servico">
+        Perguntas deste serviço
+      </h2>
+      @for (pergunta of ficha.perguntasDoServico; track pergunta.id) { @switch
+      (pergunta.tipo) { @case ('textoLongo') {
+      <app-campo
+        [formControl]="textoDoServico(pergunta.id)"
+        [rotulo]="pergunta.texto"
+        [multilinha]="true"
+        [linhas]="4"
+        [obrigatorio]="pergunta.obrigatoria"
+        [erro]="erroDaDoServico(pergunta)"
+      />
+      } @case ('texto') {
+      <app-campo
+        [formControl]="textoDoServico(pergunta.id)"
+        [rotulo]="pergunta.texto"
+        [obrigatorio]="pergunta.obrigatoria"
+        [erro]="erroDaDoServico(pergunta)"
+      />
+      } @case ('data') {
+      <app-campo
+        [formControl]="textoDoServico(pergunta.id)"
+        [rotulo]="pergunta.texto"
+        tipo="date"
+        [obrigatorio]="pergunta.obrigatoria"
+        [erro]="erroDaDoServico(pergunta)"
+      />
+      } @default {
+      <app-grupo-opcoes
+        [formControl]="marcarDoServico(pergunta.id)"
+        [rotulo]="pergunta.texto"
+        [opcoes]="opcoesDoServico(pergunta)"
+        [multipla]="pergunta.tipo === 'multipla'"
+        [obrigatorio]="pergunta.obrigatoria"
+        [dica]="pergunta.tipo === 'multipla' ? 'Marque todas as que se aplicam.' : null"
+        [erro]="erroDaDoServico(pergunta)"
+      />
+      } } }
+    </section>
+    } @for (bloco of blocos; track bloco.chave; let numero = $index) {
+    <section
+      class="ficha__bloco"
+      [attr.aria-labelledby]="'bloco-' + bloco.chave"
+    >
+      <h2 class="ficha__titulo-bloco" [id]="'bloco-' + bloco.chave">
+        <span class="ficha__numero">{{ numero + 1 }}.</span> {{ bloco.titulo }}
+      </h2>
+
+      @for (pergunta of bloco.perguntas; track pergunta.chave) { @if
+      (visivel(pergunta)) { @switch (pergunta.tipo) { @case ('unica') {
+      <app-grupo-opcoes
+        [formControl]="respostas.controls[pergunta.chave]"
+        [rotulo]="pergunta.rotulo"
+        [opcoes]="opcoes(pergunta)"
+        [obrigatorio]="true"
+        [erro]="erroDa(pergunta)"
+      />
+      } @case ('multipla') {
+      <app-grupo-opcoes
+        [formControl]="respostas.controls[pergunta.chave]"
+        [rotulo]="pergunta.rotulo"
+        [opcoes]="opcoes(pergunta)"
+        [multipla]="true"
+        [obrigatorio]="true"
+        dica="Marque todas as que se aplicam."
+        [erro]="erroDa(pergunta)"
+      />
+      } @case ('textoLongo') {
+      <app-campo
+        [formControl]="texto(pergunta.chave)"
+        [rotulo]="pergunta.rotulo"
+        [multilinha]="true"
+        [linhas]="4"
+        [erro]="erroDa(pergunta)"
+      />
+      } @default {
+      <app-campo
+        [formControl]="texto(pergunta.chave)"
+        [rotulo]="pergunta.rotulo"
+        [tipo]="tipoDoCampo(pergunta)"
+        [mascara]="mascaraDa(pergunta)"
+        [erro]="erroDa(pergunta)"
+      />
+      } } @if (outroVisivel(pergunta)) {
+      <app-campo
+        [formControl]="outros.controls[pergunta.chave]"
+        rotulo="Qual?"
+        [erro]="erroDoOutro(pergunta)"
+      />
+      } } }
+    </section>
+    } @if (falha() !== null) {
+    <app-mensagem-erro variante="bloco">{{ falha() }}</app-mensagem-erro>
+    }
+
+    <div class="ficha__acoes">
+      <app-botao variante="primario" tipo="submit" [carregando]="enviando()">
+        Enviar ficha
+      </app-botao>
+    </div>
+  </form>
+  } } @else if (falha(); as mensagem) {
+  <app-mensagem-erro variante="bloco">{{ mensagem }}</app-mensagem-erro>
+  } @else {
+  <app-carregando variante="bloco" rotulo="Carregando a ficha" />
+  }
+</section>

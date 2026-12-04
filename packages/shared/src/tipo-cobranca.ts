@@ -3,21 +3,24 @@
  *
  * `assinatura` sao os planos; `avulso`, os servicos comprados um a um. O NOME
  * NAO SIGNIFICA COBRANCA RECORRENTE: todo produto e compra unica, cobrada de uma
- * vez (os eventos `subscription.*` do gateway continuam sendo descartados). O
- * que o tipo decide e UMA coisa so, o PARCELAMENTO: so assinatura parcela no
- * cartao. Avulso e sempre a vista, na tela e no pedido que vai ao gateway.
+ * vez (os eventos `subscription.*` do gateway continuam sendo descartados).
  *
- * A REUNIAO NAO SEGUE O TIPO (decisao de 18/11/2026). A regra pedida era
- * "reuniao so em assinatura", e o catalogo tem a "Reuniao avulsa estrategica",
- * um avulso que existe para dar uma reuniao. Ficou como excecao: quem diz se o
- * pedido tem reuniao e a quantidade congelada no snapshot (`ofereceReunioes`),
- * e o formulario do administrador so mostra os campos de reuniao de um avulso
- * quando ele marca que o servico inclui reuniao.
+ * O TIPO NAO DECIDE MAIS O PARCELAMENTO (respostas do escritorio de 04/12/2026,
+ * item 2.1). A regra de novembro era "so assinatura parcela"; o escritorio
+ * devolveu a tabela do catalogo com o numero de vezes de cada servico, avulsos
+ * inclusive (2x e 3x em varios). Quem decide e o campo `parcelas` do produto,
+ * de 1 a 12, para os dois tipos. O tipo segue como classificacao: o selo do
+ * painel e o que separa assinatura de servico avulso na vitrine.
+ *
+ * A REUNIAO NAO SEGUE O TIPO (decisao de 18/11/2026, confirmada pelo escritorio
+ * em 04/12/2026, item 2.2): toda assinatura tem reuniao, e entre os avulsos so a
+ * "Reuniao avulsa estrategica". Quem diz se o pedido tem reuniao e a quantidade
+ * congelada no snapshot (`ofereceReunioes`), e o formulario do administrador so
+ * mostra os campos de reuniao de um avulso quando ele marca que o servico inclui
+ * reuniao.
  *
  * LEGADO. Produto e pedido gravados antes deste campo nao o tem, e NENHUM pedido
- * e reescrito (regra inviolavel 5). `tipoCobrancaDe` devolve `null` para eles, e
- * `null` se comporta como antes do campo existir: anuncia as parcelas gravadas e
- * honra o saldo de reunioes do snapshot.
+ * e reescrito (regra inviolavel 5). `tipoCobrancaDe` devolve `null` para eles.
  *
  * ESTE ARQUIVO NAO IMPORTA ZOD: e lido pelo catalogo e pelo carrinho, que a home
  * alcanca (ver `carrinho.ts`).
@@ -71,20 +74,16 @@ export function descricaoDetalhadaDe(origem: {
 
 /** O que basta de um produto, de um item do carrinho ou de um snapshot. */
 export type ComParcelamento = {
-  readonly tipoCobranca?: TipoCobranca | null;
   readonly parcelas?: number;
 };
 
 /**
  * Em quantas vezes o site anuncia ESTE produto, e o teto que vai ao gateway.
  *
- * Avulso e 1, sempre, mesmo que o documento traga outro numero: o schema do
- * cadastro recusa avulso parcelado, mas um documento antigo editado por fora
- * nao pode virar parcela anunciada. Numero invalido tambem cai em 1.
+ * O numero gravado no produto, qualquer que seja o tipo (04/12/2026). Ausente ou
+ * invalido cai em 1: um documento editado por fora nao vira parcela anunciada.
  */
 export function parcelasAnunciadas(produto: ComParcelamento): number {
-  if (produto.tipoCobranca === 'avulso') return 1;
-
   const parcelas = produto.parcelas ?? 1;
   return Number.isInteger(parcelas) && parcelas >= 1 ? parcelas : 1;
 }
@@ -93,8 +92,8 @@ export function parcelasAnunciadas(produto: ComParcelamento): number {
  * As parcelas de UMA cobranca com varios itens: o menor numero entre eles.
  *
  * O gateway aceita um limite so por cobranca (`card.maxInstallments`), entao nao
- * existe "parcelar so a assinatura". Com um avulso no carrinho o minimo e 1, e a
- * compra inteira vai a vista (decisao de 18/11/2026). Carrinho vazio e 1.
+ * existe "parcelar cada item no seu limite": o item com menos parcelas limita a
+ * compra inteira (decisao de 18/11/2026, mantida). Carrinho vazio e 1.
  */
 export function parcelasDoCarrinho(itens: readonly ComParcelamento[]): number {
   return itens.reduce(
@@ -104,18 +103,17 @@ export function parcelasDoCarrinho(itens: readonly ComParcelamento[]): number {
 }
 
 /**
- * O carrinho perdeu o parcelamento por causa de um avulso?
+ * Um item do carrinho tirou parcelas de outro?
  *
- * E o que decide o aviso do carrinho: so faz sentido dizer "compre a assinatura
- * separada para parcelar" quando ha um avulso E um item que, sozinho, parcelaria.
+ * E o que decide o aviso do carrinho: so faz sentido dizer "contrate em compras
+ * separadas" quando algum item, sozinho, parcelaria em mais vezes do que a
+ * compra inteira vai parcelar.
  */
-export function avulsoImpedeParcelamento(
+export function carrinhoLimitaParcelamento(
   itens: readonly ComParcelamento[],
 ): boolean {
-  return (
-    itens.some((item) => item.tipoCobranca === 'avulso') &&
-    itens.some((item) => parcelasAnunciadas(item) > 1)
-  );
+  const limite = parcelasDoCarrinho(itens);
+  return itens.some((item) => parcelasAnunciadas(item) > limite);
 }
 
 /**

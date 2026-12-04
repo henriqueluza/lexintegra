@@ -19,7 +19,7 @@ contornar uma restrição de seu ambiente.
 - `data-direcao="catedra"` (público) e `"pauta"` (painéis) **ficaram**: agora a diferença é de densidade e escala, não de paleta. Superfícies de marca (vinho profundo, dourado, brilho do hero) são tokens comuns em `:root` de `semanticos.css` (`--marca-*`, `--dourado-*`, `--hero-*`, `--sombra-*`, `--raio-*`). Componente continua lendo só semântico.
 - Landing única em `/`, com uma fotografia só; `/todas-as-imagens` e `/com-movimento` redirecionam para `/`. Cadastro inicial em `/cadastro`, catálogo em `/servicos` (com busca local), carrinho em `/carrinho`, checkout em `/checkout`, login em `/entrar`. As quatro páginas de acesso usam `shell/moldura-acesso`.
 - Cadastro inicial continua sendo liberação do catálogo. Desde 07/10/2026, quem já fez o pré-cadastro pode solicitar uma senha antes da compra pelo fluxo de recuperação (emenda ADR-07). A ficha inicial continua obrigatória somente após a compra.
-- Painéis: menu lateral com ícones (`shell/shell-autenticada`), barra de topo com a pessoa, `ui/resumo` com os números do topo. **O cliente ganhou menu** (pedidos, contratar, ficha), sem item de agendamento: a reunião continua dentro do cartão.
+- Painéis: menu lateral com ícones (`shell/shell-autenticada`), barra de topo com a pessoa, `ui/resumo` com os números do topo. **O cliente ganhou menu** (pedidos e contratar; o item da ficha saiu no Bloco B do lote de novembro, porque a ficha passou a ser por pedido), sem item de agendamento: a reunião e a ficha continuam dentro do cartão.
 - Os exemplos de serviço da home não afirmam número nem popularidade — o catálogo real nasce vazio e é o escritório que o preenche (há teste).
 - Termos são minutas versionadas, sujeitas à revisão jurídica. A ficha definitiva (`definitiva-v1`) está construída.
 - Sem animação na hero. Underline da navbar e respostas do FAQ têm transições com respeito a movimento reduzido. Nenhuma landing acessa a API.
@@ -47,25 +47,31 @@ num módulo, porque elas guardam as armadilhas de cada um.*
   padrão 1), congelado no snapshot; o catálogo anuncia a parcela
   (`shared/parcelamento`, resto na primeira) e "ou R$ X à vista". Formas de
   pagamento numa fonte só (`shared/formas-de-pagamento`). O catálogo do
-  repositório (11/11/2026) são 3 planos e 23 avulsos, sem pacotes fechados;
+  repositório (11/11/2026, atualizado com as respostas do escritório de
+  04/12/2026) são 3 planos e 23 avulsos, sem pacotes fechados;
   produção ainda tem os seis produtos antigos (CHECKLIST):
   `scripts/cadastrar-catalogo-inicial.mjs` **pula produto existente e não tem
   `--atualizar`**.
 - **Tipo de cobrança e descrição detalhada** (lote de novembro de 2026, Bloco
   A, `feat/tipo-de-produto`): o produto tem `tipoCobranca` (`assinatura` |
-  `avulso`) e `descricaoDetalhada`, os dois no snapshot. **Só assinatura
-  parcela**: a vitrine anuncia avulso à vista, e a cobrança de cartão leva o
-  teto em `card.maxInstallments`, calculado no servidor sobre os snapshots
-  (`shared/tipo-cobranca`, emenda de 18/11/2026 ao ADR-19); carrinho com
-  avulso vai inteiro à vista. **O nome não é cobrança recorrente**, e **a
+  `avulso`) e `descricaoDetalhada`, os dois no snapshot. **O tipo não decide
+  mais o parcelamento** (resposta do escritório de 04/12/2026, emenda ao
+  ADR-19): cada produto parcela no seu campo `parcelas` (1 a 12), avulso
+  inclusive, e a cobrança de cartão leva o teto em `card.maxInstallments`,
+  calculado no servidor sobre os snapshots (`shared/tipo-cobranca`): o menor
+  entre os itens, então um item à vista leva o carrinho inteiro à vista. **O nome não é cobrança recorrente**, e **a
   reunião não segue o tipo**: quem diz se o pedido tem reunião é a quantidade
-  do snapshot (há um avulso com reunião, exceção decidida em 18/11/2026).
+  do snapshot (há um avulso com reunião, exceção decidida em 18/11/2026 e
+  confirmada pelo escritório; toda assinatura tem reunião, e o Essencial,
+  com zero, é pergunta aberta no CHECKLIST).
   Pedido e produto anteriores não têm os campos e **não foram reescritos**:
   leia com `tipoCobrancaDe` e `descricaoDetalhadaDe`, nunca o campo cru.
   `esquemaProduto` é tolerante (reidrata snapshot); `esquemaNovoProduto` é
   estrito (cadastro). **`card.maxInstallments` ainda não foi provado no
-  sandbox**, e as 26 descrições detalhadas do catálogo aguardam o escritório
-  (o script de cadastro recusa rodar sem elas): CHECKLIST.
+  sandbox**. As descrições detalhadas dos 23 avulsos chegaram em 04/12/2026
+  e estão no catálogo do repositório; as dos três planos ainda aguardam o
+  escritório (o script de cadastro só recusa criar produto sem texto, e os
+  planos já existem em produção): CHECKLIST.
 - **Backups do Firestore** (lote de novembro de 2026, Bloco G,
   `feat/backup-firestore`, ADR-23): dois agendamentos nativos em
   `firestore.tf`, diário guardado 7 dias e semanal guardado 8 semanas, mais o
@@ -96,8 +102,20 @@ num módulo, porque elas guardam as armadilhas de cada um.*
 **Lote de novembro num PR só (22/11/2026).** Os quatro PRs prontos (#100
 Bloco A, #101 Bloco G, #102 correção do envio, #103 Bloco D) foram juntados em
 `feat/lote-novembro-integracao`, para um merge e um deploy. O que depende de
-pessoa antes e depois desse merge está na lista 0 do CHECKLIST. Os Blocos B,
-C, E e F não começaram.
+pessoa antes e depois desse merge está na lista 0 do CHECKLIST.
+
+**Respostas do escritório num PR só (04/12/2026).** O catálogo (#107) e os
+Blocos C (#108) e B (#109) foram juntados em
+`chore/integra-respostas-escritorio`, com a correção da mutação no CI
+(abaixo). Faltam o Bloco F e a parte 2 do Bloco E.
+
+**A mutação no CI roda com 2 executores** (`scripts/mutacao.sh`, quando
+`CI` está definido; `MUTACAO_CONCORRENCIA` sobrepõe). Com os 4 que o Stryker
+escolhe pelas CPUs, o executor do GitHub "perdeu a comunicação" no meio do
+passo, sem log (#106, #107 e #109): cada executor é um Jest inteiro da API, e
+três somaram 6,6 GB de pico medidos localmente. Se voltar a acontecer, a
+primeira suspeita é memória, não o código. O escore da API na junção ficou em
+86,50%, meio ponto acima do limiar.
 
 **A varredura é medida por fase** (lote de novembro, ajuste 13, branch
 `feat/medir-varredura`). Cada arquivo que recebe veredito deixa uma linha
@@ -112,6 +130,20 @@ se a API renomear um deles. **A tela ainda não se atualiza sozinha** quando o
 arquivo é liberado: é o primeiro candidato a "lentidão percebida", e a correção
 vem depois da medição.
 
+**Avisos do Bloco C** (lote de novembro, respostas de 04/12/2026, branch
+`feat/avisos-pedido-e-documento`, arquitetura 7.3.1). Dois eventos novos no
+outbox: **`pedido-novo`**, um por compra e por administrador **ativo** em
+`administradores/`, na transação da confirmação (o primeiro administrador só
+tem documento depois de abrir `/admin/administradores`; sem nenhum, a compra
+confirma e o log avisa); e **`documento-disponivel`**, ao cliente, na
+**transação** que grava `limpo` no arquivo do advogado (chave por pedido,
+entregável e versão; o anexo do cliente não avisa). **Mensagem não gera
+e-mail**: o pedido guarda `observacoesNaoVistas`/`temObservacaoNaoVista`, a
+lista do advogado atribuído zera na mesma transação que lê, a distribuição
+para outro advogado reconta, e `GET /api/advogado/avisos` (só `GET`) alimenta
+o número no menu e no cartão, consultado a cada minuto com a aba visível.
+Nada foi migrado: mensagem anterior ao deploy não acende o aviso.
+
 **O administrador vê o andamento dos advogados** (lote de novembro, ajuste 5,
 branch `feat/admin-visao-advogados`): `/admin/andamento`, sobre
 `GET /api/admin/andamento` e `.../pedidos/{id}` (`apps/api/src/andamento/`).
@@ -125,6 +157,22 @@ reescreve); documento anterior ao campo responde pela última transição da
 trilha, sem migração. As duas rotas são as primeiras **leituras auditadas**
 (`registrarConsulta`, esperada antes da resposta). Teto de 200 pedidos por
 carga, sem índice novo.
+
+**A ficha é por pedido** (lote de novembro, Bloco B, branch
+`feat/ficha-por-pedido`; respostas do escritório de 04/12/2026, emenda à
+decisão 1.1). Cada pedido tem `pedidos/{id}/ficha/atual`
+(`apps/api/src/fichas/`): a **parte fixa** (os dez blocos de `shared/anamnese`,
+código que o administrador não apaga), pré-preenchida com a última ficha do
+cliente, mais as **perguntas do serviço**, que o administrador cria no produto
+(`perguntasDoServico`, seis tipos) e o checkout **congela no snapshot** — leia
+com `perguntasDoServicoDe`, nunca o campo cru. O cliente corrige até o pedido
+ser **atribuído**: `atribuir` grava `fichaFechadaEm` na mesma transação, e
+devolver à fila **não reabre**; a regra é `motivoDaFichaFechada`
+(`shared/ficha-do-pedido`), conferida dentro da transação que grava. Advogado
+e administrador só leem. O guard `exigirAnamnese`, o item "Ficha inicial" do
+menu, `POST /api/anamnese` e `GET .../anamnese` do advogado saíram; a ficha por
+cliente (`definitiva-v1`) não é mais escrita e aparece, marcada, nos pedidos
+sem ficha própria. Grupo `fichas` no mapa LGPD.
 
 **Documentação completa:** o índice é [`docs/README.md`](docs/README.md)
 (caminho principal, arquitetura em uma página, todos os documentos). Entrega em
@@ -189,7 +237,7 @@ apps/web/          Angular 22, pré-renderização estática das rotas públicas
   src/app/paginas/landing/ home publica; TODO o texto em textos.ts
   src/app/paginas/checkout/ rota publica: QR do PIX, redirecionamento do cartao, polling
   src/app/paginas/cliente-pedidos/ um cartao por pedido; a reuniao e o cancelamento vivem dentro dele
-  src/app/paginas/cliente-anamnese/ ficha inicial definitiva, montada de shared/anamnese
+  src/app/paginas/cliente-ficha/ ficha do pedido: parte fixa de shared/anamnese mais as perguntas do servico
   src/app/paginas/admin-estornos/ estornos pendentes de devolucao manual
   src/app/paginas/advogado-demandas/ so o que foi distribuido
   src/app/paginas/advogado-disponibilidade/ grade semanal (ADR-06)
@@ -220,7 +268,7 @@ apps/api/          NestJS 12 (ESM-only), prefixo global /api
   src/auditoria/    log de auditoria das ações administrativas (B2), append-only
   src/andamento/    o admin lê o andamento dos advogados; só GET, com leitura auditada
   src/estornos/     estorno do admin, manual ou integral via outbox
-  src/anamnese/      ficha inicial (definitiva-v1); uma por cliente, sem reescrita
+  src/fichas/       ficha por pedido; corrigivel ate a atribuicao, depois so leitura
   src/entregaveis/  máquina de estados do ADR-11 e a trilha de transições
   src/reunioes/     agendamento, remarcacao, cancelamento e iCalendar
   src/reunioes/sala/ porta da sala do Teams, adaptador falso e a trava de modo

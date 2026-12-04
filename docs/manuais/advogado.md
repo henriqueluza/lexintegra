@@ -53,13 +53,28 @@ Clique em **Iniciar trabalho** no documento. Ele passa de *Solicitado* para
 *Em elaboração*. **A partir daqui, o cliente não pode mais cancelar o pedido
 nem pedir estorno pela plataforma**: só inicie quando for trabalhar de fato.
 
-### Ficha inicial e observações
+### Ficha do cliente e observações
 
-Clique em **Anamnese e observações** para ver a **ficha inicial** da empresa
-(as respostas do cliente) e as observações do pedido. Para responder ao
-cliente, escreva em **Responder ao cliente** e clique em **Enviar resposta**.
+No rodapé de cada demanda há dois botões, cada um abre a sua parte:
+
+- **Ficha do cliente** mostra a ficha **deste pedido**: primeiro as perguntas
+  do serviço, depois os dez blocos sobre a empresa. É **só para consulta**:
+  quem responde e corrige é o cliente, e ele só pode corrigir até o pedido ser
+  distribuído. Quando o pedido chega a você, a ficha não muda mais. Pedido
+  antigo, de antes da ficha por pedido, mostra a ficha inicial que o cliente
+  preencheu na época, com um aviso.
+- **Observações** é a conversa do pedido. Para responder ao cliente, escreva em
+  **Responder ao cliente** e clique em **Enviar resposta**.
+
 A ficha tem informações confidenciais da empresa: não a copie para fora da
 plataforma além do necessário.
+
+**Mensagens novas do cliente.** Quando o cliente escreve no pedido, o item
+**Demandas** do menu mostra quantas mensagens novas esperam você, e o cartão da
+demanda diz "N mensagens novas do cliente". O número se atualiza sozinho a cada
+minuto enquanto a página está aberta, e some quando você abre **Anamnese e
+observações** daquele pedido. **Não há e-mail de mensagem**: o aviso é só este,
+na plataforma. Mensagem escrita antes de o pedido chegar a você também conta.
 
 ![Trabalho iniciado, com a ficha](imagens/advogado-02-trabalho-iniciado.png)
 
@@ -74,6 +89,12 @@ Em **Enviar entregável (PDF ou DOCX, até 20 MB)**, escolha o arquivo. Regras:
 
 Cada envio é uma **versão** nova do documento. O cliente recebe a versão
 depois da verificação, aceita o termo de uso e baixa.
+
+Depois de enviar, a tela confirma: *"Arquivo enviado. O cliente recebe um
+e-mail assim que a verificação de segurança liberar o arquivo."* O e-mail ao
+cliente sai **na liberação**, não no envio. Ao recarregar, a linha do
+documento diz em que pé está: *em verificação*, *liberado para o cliente* ou
+*recusado na verificação* (envie de novo).
 
 ### Revisões
 

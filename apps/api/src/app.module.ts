@@ -1,7 +1,7 @@
+import { FichasModule } from './fichas/fichas.module.js';
 import { Module } from '@nestjs/common';
 import { AdvogadosModule } from './advogados/advogados.module.js';
 import { AndamentoModule } from './andamento/andamento.module.js';
-import { AnamneseModule } from './anamnese/anamnese.module.js';
 import { AlertasModule } from './alertas/alertas.module.js';
 import { AppCheckModule } from './app-check/app-check.module.js';
 import { AutenticacaoModule } from './autenticacao/autenticacao.module.js';
@@ -93,7 +93,7 @@ import { LgpdModule } from './lgpd/lgpd.module.js';
     VitrineModule,
     CheckoutModule,
     WebhookModule,
-    AnamneseModule,
+    FichasModule,
     EstornosModule,
     ContestacoesModule,
     // B2 (decisoes.md 4.2): pagamentos orfao, divergente e conflito_de_conta.
