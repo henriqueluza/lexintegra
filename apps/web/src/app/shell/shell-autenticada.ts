@@ -19,7 +19,7 @@ interface ItemDeMenu {
   readonly icone: NomeIcone;
   /** Primeiro item de um grupo que merece separacao visual. */
   readonly grupo?: string;
-  /** `/painel` casaria com `/painel/anamnese` sem isto. */
+  /** `/painel` casaria com `/painel/pedidos/...` sem isto. */
   readonly exata?: boolean;
 }
 
@@ -112,12 +112,11 @@ export class ShellAutenticada {
           icone: 'pasta',
           exata: true,
         },
+        /*
+         * Sem "Ficha inicial" desde o Bloco B: a ficha e de cada pedido, e o
+         * caminho ate ela e o cartao do pedido.
+         */
         { rota: '/servicos', rotulo: 'Contratar serviço', icone: 'grade' },
-        {
-          rota: '/painel/anamnese',
-          rotulo: 'Ficha inicial',
-          icone: 'documento',
-        },
       ];
     }
 

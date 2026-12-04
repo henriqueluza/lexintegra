@@ -158,7 +158,7 @@ describe('navegacao da shell', () => {
    * A reuniao continua dentro do cartao do pedido: um item "Reunioes" aqui seria
    * a tela de agendamento solta que o criterio de aceite da Etapa 9 proibe.
    */
-  it('oferece ao cliente os pedidos, o catalogo e a ficha, sem agendamento', () => {
+  it('oferece ao cliente os pedidos e o catalogo, sem agendamento nem ficha solta', () => {
     const { fixture } = montar(
       { nome: 'Clara', email: 'clara@x.test' },
       'cliente',
@@ -170,7 +170,6 @@ describe('navegacao da shell', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/painel',
       '/servicos',
-      '/painel/anamnese',
     ]);
     expect(links.map((link) => link.textContent).join(' ')).not.toMatch(
       /reuni|agend/i,

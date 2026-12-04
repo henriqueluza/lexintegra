@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { catalogoRoutes } from './catalogo/catalogo.routes';
 import {
-  exigirAnamnese,
   exigirAutenticacao,
   exigirPerfil,
 } from './autenticacao/guardas';
@@ -150,7 +149,6 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        canActivate: [exigirAnamnese],
         loadComponent: () =>
           import('./paginas/cliente-pedidos/cliente-pedidos').then(
             (m) => m.ClientePedidos,
@@ -158,18 +156,20 @@ export const routes: Routes = [
         title: 'Meus pedidos — LexIntegra',
       },
       /*
-       * Etapa 8. A ficha inicial, obrigatoria depois da compra (item 2.2.5). E a
-       * unica tela da area do cliente fora de um cartao de pedido, e de proposito:
-       * a ficha e do CLIENTE, e nao de um pedido — e nada de reuniao passa por aqui.
+       * Bloco B do lote de novembro: a ficha e POR PEDIDO, e por isso vive sob
+       * o pedido, como a reuniao vive dentro do cartao. A tela e uma so para
+       * preencher, ver e corrigir; a API diz se a janela esta aberta.
        */
       {
-        path: 'anamnese',
+        path: 'pedidos/:pedidoId/ficha',
         loadComponent: () =>
-          import('./paginas/cliente-anamnese/cliente-anamnese').then(
-            (m) => m.ClienteAnamnese,
+          import('./paginas/cliente-ficha/cliente-ficha').then(
+            (m) => m.ClienteFicha,
           ),
-        title: 'Ficha inicial — LexIntegra',
+        title: 'Ficha do pedido — LexIntegra',
       },
+      /* O endereco da ficha por cliente, para quem o tinha salvo. */
+      { path: 'anamnese', redirectTo: '', pathMatch: 'full' },
     ],
   },
   {

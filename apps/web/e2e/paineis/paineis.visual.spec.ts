@@ -31,16 +31,18 @@ import { CONTAS, entrar, expect, test } from '../jornadas/pilha';
  * A grade da disponibilidade, essa sim, sai cheia — e e a tela que mais ganhou
  * com o relogio parado.
  *
- * `painel/anamnese` ENTROU no Bloco A da B2, com a ficha definitiva do
- * escritorio. Ficava de fora enquanto era o stub da Etapa 8, que ia mudar
- * inteiro. A captura e da ficha aberta, antes de qualquer resposta: o que ela
- * defende e o formulario, com o preenchimento que vem do cadastro.
+ * A FICHA E DO PEDIDO desde o Bloco B do lote de novembro (antes era
+ * `painel/anamnese`, uma por cliente). A captura e a do pedido que ainda esta
+ * na fila (`clara-parecer`): a ficha aberta, sem resposta propria, com a parte
+ * fixa pre-preenchida pela ficha por cliente que a semente grava. As
+ * referencias `cliente-anamnese-*.png` ficaram orfas, e quem as remove e o
+ * Henrique (nao se regrava referencia por sessao de agente).
  */
 const TELAS = [
   { nome: 'cliente-pedidos', rota: '/painel', conta: CONTAS.cliente },
   {
-    nome: 'cliente-anamnese',
-    rota: '/painel/anamnese',
+    nome: 'cliente-ficha',
+    rota: '/painel/pedidos/clara-parecer/ficha',
     conta: CONTAS.cliente,
   },
   {

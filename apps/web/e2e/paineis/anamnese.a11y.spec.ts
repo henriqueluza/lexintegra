@@ -3,7 +3,9 @@ import type { Page } from '@playwright/test';
 import { CONTAS, entrar, expect, test } from '../jornadas/pilha';
 
 /**
- * Acessibilidade da ficha de anamnese (Bloco A da B2), sobre a pilha.
+ * Acessibilidade da ficha de anamnese (Bloco A da B2), sobre a pilha. Desde o
+ * Bloco B do lote de novembro a ficha e por pedido; a tela e a do pedido que
+ * ainda esta na fila (`clara-parecer`), aberta para preencher.
  *
  * E a tela mais longa da area do cliente — dez blocos, mais de quarenta
  * perguntas, grupos de radio e de caixa de marcar —, e a unica do painel em que
@@ -32,9 +34,9 @@ test('a ficha de anamnese passa no axe, vazia e com os erros', async ({
   page,
 }) => {
   await entrar(page, CONTAS.cliente);
-  await page.goto('/painel/anamnese');
+  await page.goto('/painel/pedidos/clara-parecer/ficha');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Ficha inicial' }),
+    page.getByRole('heading', { level: 1, name: 'Ficha do pedido' }),
   ).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(10);
 

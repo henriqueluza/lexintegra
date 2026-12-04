@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { AnexoResumo } from 'shared/esquemas/anexo';
-import type { AnamneseResumo } from 'shared/esquemas/cliente';
+import type { FichaDoPedidoLeitura } from 'shared/ficha-do-pedido';
 import type {
   DisponibilidadeSemanal,
   SlotResumo,
@@ -39,9 +39,10 @@ export class ApiAdvogadoService {
     return firstValueFrom(this.http.get<DemandaResumo>(pedido(id)));
   }
 
-  obterAnamneseDaDemanda(pedidoId: string): Promise<AnamneseResumo[]> {
+  /** A ficha DO PEDIDO, so para consulta (Bloco B, resposta 3.5). */
+  obterFichaDaDemanda(pedidoId: string): Promise<FichaDoPedidoLeitura> {
     return firstValueFrom(
-      this.http.get<AnamneseResumo[]>(`${pedido(pedidoId)}/anamnese`),
+      this.http.get<FichaDoPedidoLeitura>(`${pedido(pedidoId)}/ficha`),
     );
   }
 
