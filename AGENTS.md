@@ -47,25 +47,31 @@ num módulo, porque elas guardam as armadilhas de cada um.*
   padrão 1), congelado no snapshot; o catálogo anuncia a parcela
   (`shared/parcelamento`, resto na primeira) e "ou R$ X à vista". Formas de
   pagamento numa fonte só (`shared/formas-de-pagamento`). O catálogo do
-  repositório (11/11/2026) são 3 planos e 23 avulsos, sem pacotes fechados;
+  repositório (11/11/2026, atualizado com as respostas do escritório de
+  04/12/2026) são 3 planos e 23 avulsos, sem pacotes fechados;
   produção ainda tem os seis produtos antigos (CHECKLIST):
   `scripts/cadastrar-catalogo-inicial.mjs` **pula produto existente e não tem
   `--atualizar`**.
 - **Tipo de cobrança e descrição detalhada** (lote de novembro de 2026, Bloco
   A, `feat/tipo-de-produto`): o produto tem `tipoCobranca` (`assinatura` |
-  `avulso`) e `descricaoDetalhada`, os dois no snapshot. **Só assinatura
-  parcela**: a vitrine anuncia avulso à vista, e a cobrança de cartão leva o
-  teto em `card.maxInstallments`, calculado no servidor sobre os snapshots
-  (`shared/tipo-cobranca`, emenda de 18/11/2026 ao ADR-19); carrinho com
-  avulso vai inteiro à vista. **O nome não é cobrança recorrente**, e **a
+  `avulso`) e `descricaoDetalhada`, os dois no snapshot. **O tipo não decide
+  mais o parcelamento** (resposta do escritório de 04/12/2026, emenda ao
+  ADR-19): cada produto parcela no seu campo `parcelas` (1 a 12), avulso
+  inclusive, e a cobrança de cartão leva o teto em `card.maxInstallments`,
+  calculado no servidor sobre os snapshots (`shared/tipo-cobranca`): o menor
+  entre os itens, então um item à vista leva o carrinho inteiro à vista. **O nome não é cobrança recorrente**, e **a
   reunião não segue o tipo**: quem diz se o pedido tem reunião é a quantidade
-  do snapshot (há um avulso com reunião, exceção decidida em 18/11/2026).
+  do snapshot (há um avulso com reunião, exceção decidida em 18/11/2026 e
+  confirmada pelo escritório; toda assinatura tem reunião, e o Essencial,
+  com zero, é pergunta aberta no CHECKLIST).
   Pedido e produto anteriores não têm os campos e **não foram reescritos**:
   leia com `tipoCobrancaDe` e `descricaoDetalhadaDe`, nunca o campo cru.
   `esquemaProduto` é tolerante (reidrata snapshot); `esquemaNovoProduto` é
   estrito (cadastro). **`card.maxInstallments` ainda não foi provado no
-  sandbox**, e as 26 descrições detalhadas do catálogo aguardam o escritório
-  (o script de cadastro recusa rodar sem elas): CHECKLIST.
+  sandbox**. As descrições detalhadas dos 23 avulsos chegaram em 04/12/2026
+  e estão no catálogo do repositório; as dos três planos ainda aguardam o
+  escritório (o script de cadastro só recusa criar produto sem texto, e os
+  planos já existem em produção): CHECKLIST.
 - **Backups do Firestore** (lote de novembro de 2026, Bloco G,
   `feat/backup-firestore`, ADR-23): dois agendamentos nativos em
   `firestore.tf`, diário guardado 7 dias e semanal guardado 8 semanas, mais o

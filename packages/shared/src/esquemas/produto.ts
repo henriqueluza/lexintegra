@@ -176,8 +176,9 @@ export const esquemaProduto = z.object({
 
 /**
  * O que o administrador envia para criar e para editar: o schema do produto com
- * os dois campos do lote de novembro de 2026 EXIGIDOS, e a regra que cruza o
- * tipo com as parcelas. `ativo` esta fora dos dois.
+ * os dois campos do lote de novembro de 2026 EXIGIDOS. `ativo` esta fora dos
+ * dois. As parcelas valem para os dois tipos desde 04/12/2026 (resposta do
+ * escritorio, item 2.1): o schema nao cruza mais o tipo com as parcelas.
  *
  * Produto nasce ativo, e a ativacao e recurso proprio na API
  * (`POST`/`DELETE .../ativacao`), pela mesma razao que `status` esta fora de
@@ -211,19 +212,6 @@ export const esquemaNovoProduto = esquemaProduto
         TETO_DESCRICAO_DETALHADA,
         `A descricao detalhada pode ter no maximo ${String(TETO_DESCRICAO_DETALHADA)} caracteres.`,
       ),
-  })
-  /*
-   * PARCELAMENTO SO EM ASSINATURA (ajuste 11), recusado aqui e nao so escondido
-   * na tela. O erro vai em `parcelas`, que e onde o formulario o mostra.
-   */
-  .superRefine((produto, contexto) => {
-    if (produto.tipoCobranca === 'avulso' && produto.parcelas > 1) {
-      contexto.addIssue({
-        code: 'custom',
-        path: ['parcelas'],
-        message: 'Servico avulso e sempre a vista: use 1 parcela.',
-      });
-    }
   });
 export type NovoProduto = z.infer<typeof esquemaNovoProduto>;
 
