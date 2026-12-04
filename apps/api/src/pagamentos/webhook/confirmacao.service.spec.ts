@@ -255,6 +255,111 @@ describe('ConfirmacaoService', () => {
       expect(arranjo.enfileirados).toEqual([`acesso-cliente_${UID}`]);
     });
 
+    /*
+     * Bloco C (resposta 4.1 de 04/12/2026): "Para o administrador. So recebe
+     * e-mail de pedido novo." Um aviso por COMPRA e por administrador ATIVO, na
+     * mesma transacao que cria os pedidos.
+     */
+    describe('aviso de pedido novo aos administradores', () => {
+      function semearAdministradores(arranjo: Arranjo): void {
+        arranjo.banco.documentos.set('administradores/uid-adm-1', {
+          nome: 'Adm Um',
+          email: 'um@escritorio.test',
+          ativo: true,
+        });
+        arranjo.banco.documentos.set('administradores/uid-adm-2', {
+          nome: 'Adm Dois',
+          email: 'dois@escritorio.test',
+          ativo: true,
+        });
+        arranjo.banco.documentos.set('administradores/uid-removido', {
+          nome: 'Removido',
+          email: 'fora@escritorio.test',
+          ativo: false,
+        });
+      }
+
+      it('registra um aviso por administrador ativo, e nao por pedido', async () => {
+        const arranjo = await montar();
+        semearAdministradores(arranjo);
+
+        await arranjo.servico.confirmar(evento(arranjo));
+
+        const avisos = colecao(arranjo, 'outbox').filter((caminho) =>
+          caminho.startsWith('outbox/pedido-novo_'),
+        );
+        expect(avisos.sort()).toEqual([
+          `outbox/pedido-novo_${arranjo.cobrancaId}_uid-adm-1`,
+          `outbox/pedido-novo_${arranjo.cobrancaId}_uid-adm-2`,
+        ]);
+      });
+
+      it('o aviso lista os servicos da compra e o valor, sem o cliente', async () => {
+        const arranjo = await montar();
+        semearAdministradores(arranjo);
+
+        await arranjo.servico.confirmar(evento(arranjo));
+
+        const aviso = documento(
+          arranjo,
+          `outbox/pedido-novo_${arranjo.cobrancaId}_uid-adm-1`,
+        );
+        expect(aviso).toMatchObject({
+          tipo: 'pedido-novo',
+          destinatarioUid: 'uid-adm-1',
+          cobrancaId: arranjo.cobrancaId,
+          estado: 'pendente',
+          compra: { valorCentavos: 370_000 },
+        });
+        expect(
+          [...(aviso['compra'] as { servicos: string[] }).servicos].sort(),
+        ).toEqual([CONTRATO.nome, PARECER.nome].sort());
+        expect(JSON.stringify(aviso)).not.toContain('ana@empresa.com.br');
+        expect(JSON.stringify(aviso)).not.toContain('Ana Ribeiro');
+      });
+
+      it('enfileira o acesso do cliente e cada aviso depois do commit', async () => {
+        const arranjo = await montar();
+        semearAdministradores(arranjo);
+
+        await arranjo.servico.confirmar(evento(arranjo));
+
+        expect([...arranjo.enfileirados].sort()).toEqual(
+          [
+            `acesso-cliente_${UID}`,
+            `pedido-novo_${arranjo.cobrancaId}_uid-adm-1`,
+            `pedido-novo_${arranjo.cobrancaId}_uid-adm-2`,
+          ].sort(),
+        );
+      });
+
+      it('o webhook repetido nao gera segundo aviso', async () => {
+        const arranjo = await montar();
+        semearAdministradores(arranjo);
+
+        await arranjo.servico.confirmar(evento(arranjo));
+        await arranjo.servico.confirmar(evento(arranjo));
+
+        expect(colecao(arranjo, 'outbox')).toHaveLength(3);
+        expect(arranjo.enfileirados).toHaveLength(3);
+      });
+
+      /*
+       * O primeiro administrador foi provisionado fora da aplicacao e so ganha
+       * documento ao abrir /admin/administradores. Sem nenhum, a compra NAO
+       * falha: os pedidos nascem, e o aviso simplesmente nao tem a quem ir.
+       */
+      it('sem administrador registrado, confirma assim mesmo', async () => {
+        const arranjo = await montar();
+
+        expect(await arranjo.servico.confirmar(evento(arranjo))).toBe(
+          'confirmado',
+        );
+        expect(colecao(arranjo, 'pedidos')).toHaveLength(2);
+        expect(arranjo.enfileirados).toEqual([`acesso-cliente_${UID}`]);
+      });
+    });
+
     it('marca o checkout como pago', async () => {
       const arranjo = await montar();
 
