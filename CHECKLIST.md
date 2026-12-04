@@ -35,8 +35,8 @@ Os Blocos B, C, E e F não começaram.
 - [ ] 👤 **Provar `card.maxInstallments`, em produção, logo depois do deploy**
   (decisão do Henrique em 22/11/2026: sem a rodada no sandbox). Com um plano no
   carrinho, escolher cartão: a página do AbacatePay precisa abrir e oferecer
-  até 12 vezes (3 no Prime de 3 meses). Com um serviço avulso, só à vista. Não
-  é preciso pagar. Se a página não abrir, reverter o merge ou desligar o cartão
+  até 12 vezes (6 no Prime de 3 meses, desde 04/12/2026). Com um avulso de 3x,
+  até 3; com um de 1x, só à vista. Não é preciso pagar. Se a página não abrir, reverter o merge ou desligar o cartão
   (`pagamentos_cartao = "desabilitado"`); o PIX não é afetado.
 - [x] 👤 **Regravar as referências visuais** — feito pelo Henrique em
   22/11/2026: 15 públicas (catálogo, checkout e privacidade; eram o vermelho do
@@ -48,26 +48,48 @@ Os Blocos B, C, E e F não começaram.
 **Bloco A — tipo de produto** (`feat/tipo-de-produto`: descrição detalhada,
 parcelamento só em assinatura, reunião conforme o pedido)
 
-- [ ] 🏢 **Enviar a descrição detalhada dos 26 produtos** do catálogo (é o
-  texto que o botão **+** abre; de 20 a 5000 caracteres cada). O código sobe sem
-  elas (decisão de 22/11/2026), mas até chegarem
-  `scripts/cadastrar-catalogo-inicial.mjs` recusa rodar, e os produtos que já
-  estão em produção seguem sem texto detalhado.
-  A lista dos produtos está no PR; os textos entram em
-  `scripts/catalogo-inicial/produtos.data.ts`, no lugar de
-  `AGUARDANDO_ESCRITORIO`.
-- [ ] 🏢 **Confirmar duas decisões tomadas pelo Henrique em 18/11/2026:**
-  (1) serviço avulso pode ter reunião, como exceção (a "Reunião avulsa
-  estratégica" continua avulsa, com 1 reunião): o tipo governa só o
-  parcelamento; (2) carrinho com assinatura e serviço avulso vai inteiro à
-  vista no cartão, com aviso (o AbacatePay aceita um limite de parcelas só por
-  cobrança).
+- [x] 🏢 **Descrição detalhada dos 23 avulsos** — recebida em 04/12/2026
+  ("Catálogo de serviços jurídicos") e transcrita em
+  `scripts/catalogo-inicial/produtos.data.ts` sem edição (só o erro de
+  digitação "serivço"). Com ela, `cadastrar-catalogo-inicial.mjs` já roda: os
+  planos sem texto são pulados por já existirem em produção.
+- [ ] 🏢 **Enviar a descrição detalhada dos três planos** (Essencial, Prime de
+  12 meses e Prime de 3 meses; o catálogo de 04/12/2026 trouxe só os avulsos).
+  É o que falta para editar os planos no painel (a edição exige o texto) e
+  para tirar `AGUARDANDO_ESCRITORIO` do arquivo de dados.
+- [x] 🏢 **Respostas de 04/12/2026 sobre parcelamento e reuniões**
+  (`feat/catalogo-respostas-escritorio`): (2.1) cada serviço parcela no número
+  da tabela, avulsos inclusive — a regra "só assinatura parcela" saiu (emenda
+  de 04/12/2026 ao ADR-19); o Prime de 3 meses passou a 6x e a Análise
+  contratual a R$ 550,00; (2.2) a reunião avulsa é o único avulso com reunião,
+  e toda assinatura tem reunião — confirma a decisão de 18/11/2026; (2.3) os
+  pacotes saem do ar, e os planos se chamam **assinaturas**. Duas revisões por
+  serviço (3.4) em todo o catálogo.
+- [ ] 🏢 **Quantas reuniões tem o Plano Essencial?** O escritório respondeu
+  que toda assinatura tem reunião, e o Essencial está com **zero** no
+  documento de preços. Falta a quantidade, o prazo para usar e o intervalo
+  mínimo entre elas. Um teste do catálogo falha quando o número chegar, de
+  propósito.
+- [ ] 🏢 **Relatório de ações na comarca: estado ou comarca?** O texto novo
+  do escritório fala em processos "no estado selecionado"; o texto
+  orientativo do produto, do documento de 02/11/2026, diz "apenas na comarca
+  do contratante, sem abrangência nacional". Os dois aparecem para o
+  cliente; um deles precisa mudar.
+- [ ] 🤝 **Onde publicar as "Condições gerais de contratação"** do catálogo
+  de 04/12/2026 (natureza consultiva, o que não está incluído, sem garantia de
+  resultado). Não entraram em nenhuma descrição: o lugar natural é o termo de
+  uso, que é minuta sujeita à revisão jurídica.
+- [ ] 👤 **Confirmar a regra do carrinho com limites diferentes**, que segue
+  sendo decisão técnica (o AbacatePay aceita um teto de parcelas só por
+  cobrança): a compra inteira parcela no **menor** número entre os itens, e o
+  carrinho avisa. Com avulsos parcelados, isso agora também vale entre
+  avulsos (Análise contratual em 3x com Contrato personalizado em 2x → 2x).
 - [ ] 👤 **Provar `card.maxInstallments`** (em produção, logo depois do deploy:
   ver o primeiro item desta lista; o roteiro completo, para o sandbox, é este)
   ([`checkout-sandbox.md`](docs/runbooks/checkout-sandbox.md), seção 4, os
-  cinco itens de "Parcelas"): avulso só à vista, assinatura até o número do
-  produto, carrinho misto à vista, o mínimo de R$ 10,00 por parcela e os
-  centavos da primeira. O campo veio só da documentação do AbacatePay; se o
+  cinco itens de "Parcelas"): avulso no número do produto (1x ou 3x),
+  assinatura até o número do produto, carrinho misto no menor, o mínimo de
+  R$ 10,00 por parcela e os centavos da primeira. O campo veio só da documentação do AbacatePay; se o
   gateway o recusar, o cartão para para todos. O teto de 12 parcelas é o do
   campo `parcelas` do produto (1 a 12), confirmado pelo Henrique em 22/11/2026;
   o que falta provar é o gateway aceitar o campo, não o número.
@@ -213,21 +235,26 @@ seguintes), e as reuniões depois de haver pedido distribuído.
   1. **Desativar os três pacotes fechados** em `/admin/produtos`.
   2. **Editar os três planos pelo painel** (o script **pula produto que já
      existe** e não tem `--atualizar`): tipo **Assinatura** e a descrição
-     detalhada (lote de novembro, lista 0), parcelas (12, 12 e 3), descrição
-     sem "Pode ser parcelado em 3x" e a composição nova. Essencial: 2 modelos
-     padrão (eram 3) e 4 análises contratuais; Prime de 3 meses: 2 análises
-     (eram 4). [Manual do administrador](docs/manuais/admin.md) §1.
+     detalhada (ainda falta, lista 0), parcelas (12, 12 e **6**, desde
+     04/12/2026), **2 revisões**, descrição sem "Pode ser parcelado em 3x" e a
+     composição nova. Essencial: 2 modelos padrão (eram 3) e 4 análises
+     contratuais; Prime de 3 meses: 2 análises (eram 4). Confira que o nome no
+     painel é igual ao do arquivo de dados (com o travessão "–"): nome
+     diferente faz o script tentar criar o plano, e ele recusa por falta de
+     texto. [Manual do administrador](docs/manuais/admin.md) §1.
   3. **Cadastrar os 23 avulsos**: `node scripts/cadastrar-catalogo-inicial.mjs
-     --prod` (cria só o que falta, pelo nome). **Só roda depois de as 26
-     descrições detalhadas chegarem** (lista 0): sem elas o script aborta
-     antes de gravar qualquer produto.
+     --prod` (cria só o que falta, pelo nome). Pode rodar desde 04/12/2026: os
+     textos dos avulsos chegaram, e os planos sem texto são pulados por já
+     existirem. Rode antes `--dry-run` e confira preço, parcelas e revisões de
+     cada linha.
 - [ ] 🏢 **Confirmar com o escritório, do mesmo documento:** modelos de
   contrato padrão nos planos Prime (6 e 4 na tabela, "a confirmar" na nota; os
   6 levariam o Prime de 12 meses a 65 entregáveis, acima do teto de 60); o
   entregável e o prazo da **reunião avulsa** (cadastrada com "Resumo da reunião
-  estratégica" e 180 dias, que o documento não define); o preço dela (R$ 868
-  na tabela, R$ 1.040 a R$ 1.130 no texto); e a troca para os preços do
-  **segundo trimestre**, que será pelo painel.
+  estratégica" e 180 dias, que o documento não define; o catálogo de
+  04/12/2026 só diz que ela dura 1 hora); e a troca para os preços do
+  **segundo trimestre**, que será pelo painel. O preço da reunião avulsa,
+  R$ 868, foi mantido na tabela devolvida em 04/12/2026.
 - [ ] 👤 **Bateria do app inteiro** no celular e no desktop, por perfil, com os
   manuais como roteiro ([cliente](docs/manuais/cliente.md),
   [advogado](docs/manuais/advogado.md), [administrador](docs/manuais/admin.md)):
