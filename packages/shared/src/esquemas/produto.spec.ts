@@ -23,6 +23,7 @@ const VALIDO: NovoProduto = {
   tipoCobranca: 'assinatura',
   descricaoDetalhada:
     'Levantamos os contratos vigentes, apontamos os riscos e indicamos o que corrigir primeiro.',
+  perguntasDoServico: [],
 };
 
 describe('esquemaNovoProduto', () => {
@@ -74,9 +75,9 @@ describe('esquemaNovoProduto', () => {
     expect(esquemaNovoProduto.parse({ ...VALIDO, parcelas: 1 }).parcelas).toBe(
       1,
     );
-    expect(
-      esquemaNovoProduto.parse({ ...VALIDO, parcelas: 12 }).parcelas,
-    ).toBe(12);
+    expect(esquemaNovoProduto.parse({ ...VALIDO, parcelas: 12 }).parcelas).toBe(
+      12,
+    );
   });
 
   it('aceita produto sem texto orientativo', () => {
@@ -128,9 +129,15 @@ describe('esquemaNovoProduto', () => {
     ['tipo de cobranca desconhecido', { tipoCobranca: 'recorrente' }],
     ['descricao detalhada ausente', { descricaoDetalhada: undefined }],
     ['descricao detalhada vazia', { descricaoDetalhada: '' }],
-    ['descricao detalhada so com espacos', { descricaoDetalhada: ' '.repeat(80) }],
+    [
+      'descricao detalhada so com espacos',
+      { descricaoDetalhada: ' '.repeat(80) },
+    ],
     ['descricao detalhada curta', { descricaoDetalhada: 'a'.repeat(19) }],
-    ['descricao detalhada acima do teto', { descricaoDetalhada: 'a'.repeat(5001) }],
+    [
+      'descricao detalhada acima do teto',
+      { descricaoDetalhada: 'a'.repeat(5001) },
+    ],
     ['avulso parcelado', { tipoCobranca: 'avulso', parcelas: 2 }],
     ['avulso em doze vezes', { tipoCobranca: 'avulso', parcelas: 12 }],
   ])('recusa %s', (_caso, alteracao) => {
@@ -218,7 +225,9 @@ describe('esquemaNovoProduto', () => {
     });
 
     expect(
-      (resultado.error?.issues ?? []).map((problema) => problema.path.join('.')),
+      (resultado.error?.issues ?? []).map((problema) =>
+        problema.path.join('.'),
+      ),
     ).toEqual(['parcelas']);
   });
 
