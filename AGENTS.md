@@ -102,8 +102,20 @@ num módulo, porque elas guardam as armadilhas de cada um.*
 **Lote de novembro num PR só (22/11/2026).** Os quatro PRs prontos (#100
 Bloco A, #101 Bloco G, #102 correção do envio, #103 Bloco D) foram juntados em
 `feat/lote-novembro-integracao`, para um merge e um deploy. O que depende de
-pessoa antes e depois desse merge está na lista 0 do CHECKLIST. Os Blocos B,
-C, E e F não começaram.
+pessoa antes e depois desse merge está na lista 0 do CHECKLIST.
+
+**Respostas do escritório num PR só (04/12/2026).** O catálogo (#107) e os
+Blocos C (#108) e B (#109) foram juntados em
+`chore/integra-respostas-escritorio`, com a correção da mutação no CI
+(abaixo). Faltam o Bloco F e a parte 2 do Bloco E.
+
+**A mutação no CI roda com 2 executores** (`scripts/mutacao.sh`, quando
+`CI` está definido; `MUTACAO_CONCORRENCIA` sobrepõe). Com os 4 que o Stryker
+escolhe pelas CPUs, o executor do GitHub "perdeu a comunicação" no meio do
+passo, sem log (#106, #107 e #109): cada executor é um Jest inteiro da API, e
+três somaram 6,6 GB de pico medidos localmente. Se voltar a acontecer, a
+primeira suspeita é memória, não o código. O escore da API na junção ficou em
+86,50%, meio ponto acima do limiar.
 
 **A varredura é medida por fase** (lote de novembro, ajuste 13, branch
 `feat/medir-varredura`). Cada arquivo que recebe veredito deixa uma linha
