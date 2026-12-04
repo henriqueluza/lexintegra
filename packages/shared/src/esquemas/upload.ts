@@ -233,3 +233,37 @@ export function prefixoDoFluxo(
     ? `anexos/${pedidoId}`
     : `entregaveis/${pedidoId}/${String(entregavelId)}`;
 }
+
+/**
+ * O que a tela diz do arquivo enviado (Bloco C do lote de novembro). Quatro
+ * respostas, e `null` para `pendente_upload`, que nao e arquivo
+ * (`arquivoFoiEnviado`).
+ *
+ * `liberado` E `podeSerServido`, e nada alem: e o veredito que o portao serve
+ * e o instante em que o aviso ao cliente nasce, na mesma transacao. A tela do
+ * advogado nao pode dizer "liberado" de um arquivo que o cliente nao consegue
+ * baixar.
+ */
+export type SituacaoDoArquivo =
+  | 'em_verificacao'
+  | 'liberado'
+  | 'recusado'
+  | 'removido';
+
+export function situacaoDoArquivo(
+  estado: EstadoArquivo,
+): SituacaoDoArquivo | null {
+  switch (estado) {
+    case 'pendente_upload':
+      return null;
+    case 'pendente_scan':
+      return 'em_verificacao';
+    case 'limpo':
+      return 'liberado';
+    case 'infectado':
+    case 'rejeitado':
+      return 'recusado';
+    case 'excluido':
+      return 'removido';
+  }
+}
