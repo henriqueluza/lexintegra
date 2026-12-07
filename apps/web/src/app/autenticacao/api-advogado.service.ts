@@ -2,12 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { AnexoResumo } from 'shared/esquemas/anexo';
-import type { AnamneseResumo } from 'shared/esquemas/cliente';
+import type { FichaDoPedidoLeitura } from 'shared/ficha-do-pedido';
 import type {
   DisponibilidadeSemanal,
   SlotResumo,
 } from 'shared/esquemas/disponibilidade';
 import type {
+  AvisosDoAdvogado,
   NovaObservacao,
   ObservacaoResumo,
 } from 'shared/esquemas/observacao';
@@ -39,9 +40,17 @@ export class ApiAdvogadoService {
     return firstValueFrom(this.http.get<DemandaResumo>(pedido(id)));
   }
 
-  obterAnamneseDaDemanda(pedidoId: string): Promise<AnamneseResumo[]> {
+  /** A ficha DO PEDIDO, so para consulta (Bloco B, resposta 3.5). */
+  obterFichaDaDemanda(pedidoId: string): Promise<FichaDoPedidoLeitura> {
     return firstValueFrom(
-      this.http.get<AnamneseResumo[]>(`${pedido(pedidoId)}/anamnese`),
+      this.http.get<FichaDoPedidoLeitura>(`${pedido(pedidoId)}/ficha`),
+    );
+  }
+
+  /** Bloco C: o aviso ativo — so o numero de mensagens do cliente nao vistas. */
+  obterAvisos(): Promise<AvisosDoAdvogado> {
+    return firstValueFrom(
+      this.http.get<AvisosDoAdvogado>('/api/advogado/avisos'),
     );
   }
 

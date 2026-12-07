@@ -35,8 +35,8 @@ Os Blocos B, C, E e F não começaram.
 - [ ] 👤 **Provar `card.maxInstallments`, em produção, logo depois do deploy**
   (decisão do Henrique em 22/11/2026: sem a rodada no sandbox). Com um plano no
   carrinho, escolher cartão: a página do AbacatePay precisa abrir e oferecer
-  até 12 vezes (3 no Prime de 3 meses). Com um serviço avulso, só à vista. Não
-  é preciso pagar. Se a página não abrir, reverter o merge ou desligar o cartão
+  até 12 vezes (6 no Prime de 3 meses, desde 04/12/2026). Com um avulso de 3x,
+  até 3; com um de 1x, só à vista. Não é preciso pagar. Se a página não abrir, reverter o merge ou desligar o cartão
   (`pagamentos_cartao = "desabilitado"`); o PIX não é afetado.
 - [x] 👤 **Regravar as referências visuais** — feito pelo Henrique em
   22/11/2026: 15 públicas (catálogo, checkout e privacidade; eram o vermelho do
@@ -48,26 +48,48 @@ Os Blocos B, C, E e F não começaram.
 **Bloco A — tipo de produto** (`feat/tipo-de-produto`: descrição detalhada,
 parcelamento só em assinatura, reunião conforme o pedido)
 
-- [ ] 🏢 **Enviar a descrição detalhada dos 26 produtos** do catálogo (é o
-  texto que o botão **+** abre; de 20 a 5000 caracteres cada). O código sobe sem
-  elas (decisão de 22/11/2026), mas até chegarem
-  `scripts/cadastrar-catalogo-inicial.mjs` recusa rodar, e os produtos que já
-  estão em produção seguem sem texto detalhado.
-  A lista dos produtos está no PR; os textos entram em
-  `scripts/catalogo-inicial/produtos.data.ts`, no lugar de
-  `AGUARDANDO_ESCRITORIO`.
-- [ ] 🏢 **Confirmar duas decisões tomadas pelo Henrique em 18/11/2026:**
-  (1) serviço avulso pode ter reunião, como exceção (a "Reunião avulsa
-  estratégica" continua avulsa, com 1 reunião): o tipo governa só o
-  parcelamento; (2) carrinho com assinatura e serviço avulso vai inteiro à
-  vista no cartão, com aviso (o AbacatePay aceita um limite de parcelas só por
-  cobrança).
+- [x] 🏢 **Descrição detalhada dos 23 avulsos** — recebida em 04/12/2026
+  ("Catálogo de serviços jurídicos") e transcrita em
+  `scripts/catalogo-inicial/produtos.data.ts` sem edição (só o erro de
+  digitação "serivço"). Com ela, `cadastrar-catalogo-inicial.mjs` já roda: os
+  planos sem texto são pulados por já existirem em produção.
+- [ ] 🏢 **Enviar a descrição detalhada dos três planos** (Essencial, Prime de
+  12 meses e Prime de 3 meses; o catálogo de 04/12/2026 trouxe só os avulsos).
+  É o que falta para editar os planos no painel (a edição exige o texto) e
+  para tirar `AGUARDANDO_ESCRITORIO` do arquivo de dados.
+- [x] 🏢 **Respostas de 04/12/2026 sobre parcelamento e reuniões**
+  (`feat/catalogo-respostas-escritorio`): (2.1) cada serviço parcela no número
+  da tabela, avulsos inclusive — a regra "só assinatura parcela" saiu (emenda
+  de 04/12/2026 ao ADR-19); o Prime de 3 meses passou a 6x e a Análise
+  contratual a R$ 550,00; (2.2) a reunião avulsa é o único avulso com reunião,
+  e toda assinatura tem reunião — confirma a decisão de 18/11/2026; (2.3) os
+  pacotes saem do ar, e os planos se chamam **assinaturas**. Duas revisões por
+  serviço (3.4) em todo o catálogo.
+- [ ] 🏢 **Quantas reuniões tem o Plano Essencial?** O escritório respondeu
+  que toda assinatura tem reunião, e o Essencial está com **zero** no
+  documento de preços. Falta a quantidade, o prazo para usar e o intervalo
+  mínimo entre elas. Um teste do catálogo falha quando o número chegar, de
+  propósito.
+- [ ] 🏢 **Relatório de ações na comarca: estado ou comarca?** O texto novo
+  do escritório fala em processos "no estado selecionado"; o texto
+  orientativo do produto, do documento de 02/11/2026, diz "apenas na comarca
+  do contratante, sem abrangência nacional". Os dois aparecem para o
+  cliente; um deles precisa mudar.
+- [ ] 🤝 **Onde publicar as "Condições gerais de contratação"** do catálogo
+  de 04/12/2026 (natureza consultiva, o que não está incluído, sem garantia de
+  resultado). Não entraram em nenhuma descrição: o lugar natural é o termo de
+  uso, que é minuta sujeita à revisão jurídica.
+- [ ] 👤 **Confirmar a regra do carrinho com limites diferentes**, que segue
+  sendo decisão técnica (o AbacatePay aceita um teto de parcelas só por
+  cobrança): a compra inteira parcela no **menor** número entre os itens, e o
+  carrinho avisa. Com avulsos parcelados, isso agora também vale entre
+  avulsos (Análise contratual em 3x com Contrato personalizado em 2x → 2x).
 - [ ] 👤 **Provar `card.maxInstallments`** (em produção, logo depois do deploy:
   ver o primeiro item desta lista; o roteiro completo, para o sandbox, é este)
   ([`checkout-sandbox.md`](docs/runbooks/checkout-sandbox.md), seção 4, os
-  cinco itens de "Parcelas"): avulso só à vista, assinatura até o número do
-  produto, carrinho misto à vista, o mínimo de R$ 10,00 por parcela e os
-  centavos da primeira. O campo veio só da documentação do AbacatePay; se o
+  cinco itens de "Parcelas"): avulso no número do produto (1x ou 3x),
+  assinatura até o número do produto, carrinho misto no menor, o mínimo de
+  R$ 10,00 por parcela e os centavos da primeira. O campo veio só da documentação do AbacatePay; se o
   gateway o recusar, o cartão para para todos. O teto de 12 parcelas é o do
   campo `parcelas` do produto (1 a 12), confirmado pelo Henrique em 22/11/2026;
   o que falta provar é o gateway aceitar o campo, não o número.
@@ -146,18 +168,92 @@ ajuste 13; só instrumenta, não muda comportamento)
 
 **Perguntas dos blocos seguintes, para levar ao escritório antes de cada um**
 
-- [ ] 🏢 **Bloco B (anamnese).** O que é a "anamnese inicial" a tirar da
-  página do advogado: o entregável com esse nome no Pacote 1 antigo, o botão
-  "Anamnese e observações", ou outra coisa (não existe etapa nem bloqueio no
-  fluxo)? A ficha hoje é uma por cliente (decisões 1.1): campos variáveis por
-  produto a tornam por pedido, é isso, e depende de PF ou PJ? Quais são os
-  campos fixos? O cliente só lê as respostas ou pode editar, e até quando?
-- [ ] 🏢 **Bloco C (e-mails).** Quem recebe o aviso de pedido novo: todos os
-  administradores ativos ou um endereço do escritório? Observação do cliente
-  em pedido ainda sem advogado avisa quem? Deve existir e-mail ao cliente
-  quando o documento fica disponível (hoje não existe, e o ajuste 14 o
-  pressupõe)? Quantas observações por dia se espera (o Resend gratuito envia
-  100 e-mails por dia)?
+- [x] 🏢 **Bloco B (anamnese).** Respondido pelo escritório em 04/12/2026
+  (itens 3.1 a 3.5; emenda à decisão 1.1 de `docs/decisoes.md`): as perguntas
+  que mudam mudam **por serviço comprado**; os dez blocos atuais continuam para
+  todos e o administrador não os apaga; perguntas novas, o administrador cria
+  pelo painel (seis tipos); o cliente corrige **até o pedido ir para o
+  advogado**; o advogado só consulta, e o administrador continua lendo. O
+  Henrique decidiu uma ficha **por pedido**. Construído em
+  `feat/ficha-por-pedido`; o que depende de pessoa está logo abaixo.
+  - [ ] 🏢 **Confirmar as decisões tomadas sem resposta explícita** (a opção
+    mais conservadora, em cada caso): (1) devolver o pedido à fila **não
+    reabre** a ficha — fechou na primeira atribuição, fica fechada; (2) a
+    distribuição **não exige** a ficha preenchida — o administrador pode
+    distribuir antes, e a ficha fecha do mesmo jeito; (3) pergunta que vale
+    para vários serviços é **criada em cada produto** (não há biblioteca de
+    perguntas comuns); (4) os tetos: 20 perguntas por serviço, 200 caracteres
+    na pergunta, 10 opções de até 80, resposta longa de até 2000; (5) a
+    correção **sobrescreve** a ficha sem guardar a versão anterior (só conta
+    quantas vezes foi corrigida); (6) a parte fixa continua sendo sobre a
+    **empresa**, como antes (PF ou PJ não foi respondido; a pergunta que muda
+    para pessoa física entra como pergunta do serviço).
+  - [ ] 🏢 **Cadastrar as perguntas de cada serviço** em `/admin/produtos`
+    (nenhuma foi enviada no item 3.3; sem elas, a ficha de cada pedido é só a
+    parte fixa). Pergunta editada vale para compras **novas**.
+  - [ ] 👤 **Depois do deploy:** com um pedido real na fila, conferir que o
+    cartão diz "Falta a ficha deste serviço", que a ficha abre pré-preenchida,
+    que a gravação funciona e que, depois da distribuição, a correção é recusada
+    (a tela mostra "já foi encaminhado ao advogado") e o advogado vê a ficha em
+    **Ficha do cliente**. Os pedidos que já estavam com advogado no deploy
+    mostram a ficha por cliente antiga, marcada como tal.
+  - [ ] 👤 **Avisar os clientes com pedido na fila no deploy:** o cartão vai
+    pedir a ficha do pedido, mesmo para quem já preencheu a ficha por cliente
+    (ela vem pré-preenchida; basta conferir e enviar).
+  - [ ] 👤 **Referências visuais e capturas:** aprovar as novas
+    (`cliente-ficha-*`); regravar as que mudaram, uma tela por vez
+    (`scripts/visual.sh paineis --update-snapshots --workers 1 -g <tela>`,
+    lista no PR); apagar as órfãs `cliente-anamnese-*.png`; e gerar de novo
+    as capturas dos manuais (`pnpm capturas:manuais`).
+- [x] 🏢 **Bloco C (e-mails).** Respondido pelo escritório em 04/12/2026 e
+  construído em `feat/avisos-pedido-e-documento`
+  ([arquitetura 7.3.1](docs/arquitetura.md)):
+  - 4.1 pedido novo: "Para o administrador. Só recebe e-mail de pedido novo."
+    Um e-mail por compra a **cada administrador ativo** (`administradores/`).
+  - 4.2 e 4.5: **nenhum e-mail por mensagem**, para ninguém; o advogado vê
+    as mensagens novas do cliente no menu e no cartão da demanda (aviso
+    ativo, consulta a cada minuto com a aba visível).
+  - 4.3: o cliente recebe e-mail quando o documento é **liberado** pela
+    verificação de segurança.
+  - 4.4: 5 a 10 compras por dia, uns 20 pedidos em andamento: pior dia entre
+    41 e 57 e-mails ([operação](docs/entrega/operacao.md), seção do Resend).
+
+  **Antes do deploy**
+
+  - [ ] 👤 **Abrir `/admin/administradores` uma vez com o primeiro
+    administrador.** Ele foi provisionado fora da aplicação e só ganha o
+    documento em `administradores/` nessa tela; sem documento ativo, a compra
+    é confirmada normalmente, mas o e-mail de pedido novo não tem a quem ir (o
+    log registra `pedido-novo.sem-administrador`).
+  - [ ] 👤 Olhar o número no menu e a confirmação do envio numa sessão
+    real de advogado. A regressão visual dos painéis passou sem mudança (69 de
+    69): os dados semeados não têm mensagem nova nem arquivo enviado, então
+    nenhuma referência mudou e nenhuma nova foi gravada.
+
+  **Depois do deploy**
+
+  - [ ] 👤 **Receber o e-mail real de pedido novo:** na primeira compra paga,
+    cada administrador ativo recebe um e-mail com os serviços, o valor e o
+    botão **Abrir a distribuição**, sem dado do cliente; uma compra de dois
+    serviços gera um e-mail, não dois. `pedido-novo` aparece `enviado` em
+    `/admin/entregas`.
+  - [ ] 👤 **Receber o e-mail real de documento disponível:** enviar um PDF
+    como advogado; a tela confirma "Arquivo enviado…", e o e-mail chega ao
+    cliente só depois da liberação, sem anexo e sem o nome do arquivo, com o
+    botão **Ver meu pedido**. `documento-disponivel` aparece `enviado` em
+    `/admin/entregas`. Junto com o teste da URL assinada da lista 1.
+  - [ ] 👤 **Conferir o aviso ativo:** uma observação do cliente acende o
+    número no item **Demandas** do advogado em até um minuto, e abrir
+    **Observações** da demanda apaga. Nenhum e-mail sai pela observação.
+  - [ ] 👤 **Acompanhar o volume na primeira semana** em *Usage*, no painel do
+    Resend: se passar de 50 por dia com frequência, o plano pago volta ao
+    escritório.
+  - [ ] 🤝 **A confirmar com o escritório** (decisões conservadoras tomadas
+    sem resposta): (a) mensagens escritas **antes do deploy** não acendem o
+    aviso ativo (nada foi migrado); (b) pedido pausado por contestação fica
+    fora da contagem até a contestação fechar; (c) o e-mail de pedido novo
+    vai a **todo** administrador ativo, inclusive convidado que ainda não
+    definiu a senha.
 - [ ] 🏢 **Bloco E (upload).** A conversão de PDF em DOCX vale para os
   arquivos do advogado, do cliente ou dos dois, e PDF escaneado converte?
   Aprovar o custo mensal de qualquer mudança no antivírus ou do serviço de
@@ -213,21 +309,26 @@ seguintes), e as reuniões depois de haver pedido distribuído.
   1. **Desativar os três pacotes fechados** em `/admin/produtos`.
   2. **Editar os três planos pelo painel** (o script **pula produto que já
      existe** e não tem `--atualizar`): tipo **Assinatura** e a descrição
-     detalhada (lote de novembro, lista 0), parcelas (12, 12 e 3), descrição
-     sem "Pode ser parcelado em 3x" e a composição nova. Essencial: 2 modelos
-     padrão (eram 3) e 4 análises contratuais; Prime de 3 meses: 2 análises
-     (eram 4). [Manual do administrador](docs/manuais/admin.md) §1.
+     detalhada (ainda falta, lista 0), parcelas (12, 12 e **6**, desde
+     04/12/2026), **2 revisões**, descrição sem "Pode ser parcelado em 3x" e a
+     composição nova. Essencial: 2 modelos padrão (eram 3) e 4 análises
+     contratuais; Prime de 3 meses: 2 análises (eram 4). Confira que o nome no
+     painel é igual ao do arquivo de dados (com o travessão "–"): nome
+     diferente faz o script tentar criar o plano, e ele recusa por falta de
+     texto. [Manual do administrador](docs/manuais/admin.md) §1.
   3. **Cadastrar os 23 avulsos**: `node scripts/cadastrar-catalogo-inicial.mjs
-     --prod` (cria só o que falta, pelo nome). **Só roda depois de as 26
-     descrições detalhadas chegarem** (lista 0): sem elas o script aborta
-     antes de gravar qualquer produto.
+     --prod` (cria só o que falta, pelo nome). Pode rodar desde 04/12/2026: os
+     textos dos avulsos chegaram, e os planos sem texto são pulados por já
+     existirem. Rode antes `--dry-run` e confira preço, parcelas e revisões de
+     cada linha.
 - [ ] 🏢 **Confirmar com o escritório, do mesmo documento:** modelos de
   contrato padrão nos planos Prime (6 e 4 na tabela, "a confirmar" na nota; os
   6 levariam o Prime de 12 meses a 65 entregáveis, acima do teto de 60); o
   entregável e o prazo da **reunião avulsa** (cadastrada com "Resumo da reunião
-  estratégica" e 180 dias, que o documento não define); o preço dela (R$ 868
-  na tabela, R$ 1.040 a R$ 1.130 no texto); e a troca para os preços do
-  **segundo trimestre**, que será pelo painel.
+  estratégica" e 180 dias, que o documento não define; o catálogo de
+  04/12/2026 só diz que ela dura 1 hora); e a troca para os preços do
+  **segundo trimestre**, que será pelo painel. O preço da reunião avulsa,
+  R$ 868, foi mantido na tabela devolvida em 04/12/2026.
 - [ ] 👤 **Bateria do app inteiro** no celular e no desktop, por perfil, com os
   manuais como roteiro ([cliente](docs/manuais/cliente.md),
   [advogado](docs/manuais/advogado.md), [administrador](docs/manuais/admin.md)):

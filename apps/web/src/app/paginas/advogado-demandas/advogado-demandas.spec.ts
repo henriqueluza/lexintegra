@@ -1,9 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import type { AnamneseResumo } from 'shared/esquemas/cliente';
+import type { FichaDoPedidoLeitura } from 'shared/ficha-do-pedido';
 import type { ObservacaoResumo } from 'shared/esquemas/observacao';
 import type { DemandaResumo } from 'shared/esquemas/pedido';
 import { ApiAdvogadoService } from '../../autenticacao/api-advogado.service';
-import { AdvogadoDemandas } from './advogado-demandas';
+import { AvisosDoAdvogadoService } from '../../comum/avisos-do-advogado';
+import {
+  AdvogadoDemandas,
+  CONFIRMACAO_DO_ENVIO,
+  TEXTO_DA_SITUACAO,
+} from './advogado-demandas';
 
 const SOLICITADO = {
   id: '001',
@@ -46,11 +51,15 @@ function demanda(
 
 interface ApiDeTeste {
   demandas: DemandaResumo[];
-  anamnese: AnamneseResumo[];
+  ficha: FichaDoPedidoLeitura;
   observacoes: ObservacaoResumo[];
   chamadas: string[];
   tipos: string[];
   erroAoListar: unknown;
+  avisos: {
+    observacoesNaoVistas: number;
+    pedidos: { pedidoId: string; observacoesNaoVistas: number }[];
+  };
 }
 
 async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
@@ -59,11 +68,16 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
 }> {
   const api: ApiDeTeste = {
     demandas: opcoes.demandas ?? [],
-    anamnese: opcoes.anamnese ?? [],
+    ficha: opcoes.ficha ?? {
+      origem: 'nenhuma',
+      secoes: [],
+      atualizadaEm: null,
+    },
     observacoes: opcoes.observacoes ?? [],
     chamadas: [],
     tipos: [],
     erroAoListar: opcoes.erroAoListar ?? null,
+    avisos: opcoes.avisos ?? { observacoesNaoVistas: 0, pedidos: [] },
   };
 
   TestBed.configureTestingModule({
@@ -78,9 +92,9 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
               ? Promise.resolve(api.demandas)
               : Promise.reject(api.erroAoListar);
           },
-          obterAnamneseDaDemanda: (id: string) => {
-            api.chamadas.push(`anamnese ${id}`);
-            return Promise.resolve(api.anamnese);
+          obterFichaDaDemanda: (id: string) => {
+            api.chamadas.push(`ficha ${id}`);
+            return Promise.resolve(api.ficha);
           },
           listarObservacoesDaDemanda: (id: string) => {
             api.chamadas.push(`observacoes ${id}`);
@@ -131,6 +145,7 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
             api.chamadas.push(`confirmar ${pedidoId}/${entregavelId}`);
             return Promise.resolve();
           },
+          obterAvisos: () => Promise.resolve(api.avisos),
           baixarEntregavel: (pedidoId: string, entregavelId: string) => {
             api.chamadas.push(`download ${pedidoId}/${entregavelId}`);
             return Promise.resolve({
@@ -142,6 +157,9 @@ async function montar(opcoes: Partial<ApiDeTeste> = {}): Promise<{
       },
     ],
   });
+
+  /* O aviso ativo, como a shell o deixaria: com a ultima consulta feita. */
+  await TestBed.inject(AvisosDoAdvogadoService).atualizar();
 
   const fixture = TestBed.createComponent(AdvogadoDemandas);
   fixture.detectChanges();
@@ -241,52 +259,72 @@ describe('AdvogadoDemandas', () => {
     });
   });
 
-  describe('anamnese e observacoes', () => {
+  /**
+   * Bloco B do lote de novembro: a ficha DO PEDIDO e as observacoes sao duas
+   * secoes separadas. A ficha e so consulta (resposta 3.5 do escritorio).
+   */
+  describe('ficha do cliente e observacoes', () => {
     /**
-     * A ORDEM E A SEGURANCA, do lado do servidor: o controlador confere a
-     * atribuicao antes de ler a ficha. Aqui verifica-se que a tela so pede as
-     * duas coisas quando o advogado abre a demanda — nao no carregamento da
-     * lista, o que traria a ficha juridica de todos os clientes de uma vez.
+     * A ORDEM E A SEGURANCA, do lado do servidor: a rota confere a atribuicao
+     * antes de ler a ficha. Aqui verifica-se que a tela so pede cada coisa
+     * quando o advogado abre a secao dela — nao no carregamento da lista, o que
+     * traria a ficha juridica de todos os clientes de uma vez.
      */
-    it('so busca a ficha quando a demanda e aberta', async () => {
+    it('so busca a ficha quando a secao da ficha e aberta', async () => {
       const { fixture, api } = await montar({
         demandas: [demanda('p1', [SOLICITADO])],
       });
 
       expect(api.chamadas).toEqual(['listar']);
 
-      botaoCom(fixture, 'Anamnese e observações')?.click();
+      botaoCom(fixture, 'Ficha do cliente')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(api.chamadas).toContain('anamnese p1');
-      expect(api.chamadas).toContain('observacoes p1');
+      expect(api.chamadas).toEqual(['listar', 'ficha p1']);
+      expect(fixture.nativeElement.textContent).toContain('Só para consulta');
+      expect(fixture.nativeElement.querySelector('form')).toBeNull();
     });
 
-    /**
-     * RENDERIZADOR GENERICO: pares campo/valor, sem conhecer nome de campo. A
-     * ficha definitiva ainda nao chegou da CONTRATANTE (0.2, item 3) — esta tela
-     * nao muda quando ela chegar.
-     */
-    it('renderiza qualquer par campo/valor da ficha', async () => {
-      const { fixture } = await montar({
+    it('as observacoes abrem separadas da ficha', async () => {
+      const { fixture, api } = await montar({
         demandas: [demanda('p1', [SOLICITADO])],
-        anamnese: [
-          {
-            id: 'ficha-1',
-            criadoEm: null,
-            campos: [
-              { rotulo: 'Campo que ninguem previu', valor: 'Valor qualquer' },
-            ],
-          },
-        ],
       });
 
-      botaoCom(fixture, 'Anamnese e observações')?.click();
+      botaoCom(fixture, 'Observações')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(api.chamadas).toEqual(['listar', 'observacoes p1']);
+      expect(fixture.nativeElement.textContent).not.toContain(
+        'Só para consulta',
+      );
+    });
+
+    /** RENDERIZADOR GENERICO: secoes e pares rotulo/valor vindos do servidor. */
+    it('renderiza qualquer secao e par da ficha do pedido', async () => {
+      const { fixture } = await montar({
+        demandas: [demanda('p1', [SOLICITADO])],
+        ficha: {
+          origem: 'pedido',
+          atualizadaEm: null,
+          secoes: [
+            {
+              titulo: 'Perguntas deste serviço',
+              campos: [
+                { rotulo: 'Campo que ninguem previu', valor: 'Valor qualquer' },
+              ],
+            },
+          ],
+        },
+      });
+
+      botaoCom(fixture, 'Ficha do cliente')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
 
       const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Perguntas deste serviço');
       expect(texto).toContain('Campo que ninguem previu');
       expect(texto).toContain('Valor qualquer');
     });
@@ -296,12 +334,36 @@ describe('AdvogadoDemandas', () => {
         demandas: [demanda('p1', [SOLICITADO])],
       });
 
-      botaoCom(fixture, 'Anamnese e observações')?.click();
+      botaoCom(fixture, 'Ficha do cliente')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain(
         'ainda não preencheu',
+      );
+    });
+
+    it('pedido antigo mostra a ficha por cliente, e diz de onde ela veio', async () => {
+      const { fixture } = await montar({
+        demandas: [demanda('p1', [SOLICITADO])],
+        ficha: {
+          origem: 'anterior',
+          atualizadaEm: null,
+          secoes: [
+            {
+              titulo: 'Ficha inicial',
+              campos: [{ rotulo: 'Razão social', valor: 'Clinica' }],
+            },
+          ],
+        },
+      });
+
+      botaoCom(fixture, 'Ficha do cliente')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain(
+        'não tem ficha própria',
       );
     });
   });
@@ -317,7 +379,7 @@ describe('AdvogadoDemandas', () => {
     async function abrir(
       fixture: ComponentFixture<AdvogadoDemandas>,
     ): Promise<void> {
-      botaoCom(fixture, 'Anamnese e observações')?.click();
+      botaoCom(fixture, 'Observações')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
     }
@@ -412,6 +474,87 @@ describe('AdvogadoDemandas', () => {
       }
     });
 
+    /*
+     * Bloco C (resposta 4.3): depois do envio, a confirmacao — e ela so afirma
+     * o que e verdade. O e-mail ao cliente sai quando a varredura libera o
+     * arquivo, nao agora.
+     */
+    it('confirma o envio sem prometer o que ainda nao aconteceu', async () => {
+      const original = globalThis.fetch;
+      globalThis.fetch = (() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+        } as Response)) as unknown as typeof fetch;
+
+      try {
+        const { fixture } = await montar({
+          demandas: [demanda('p1', [EM_ELABORACAO])],
+        });
+        const entrada = fixture.nativeElement.querySelector(
+          'input[type=file]',
+        ) as HTMLInputElement;
+        const arquivo = new File([''], 'minuta.pdf', {
+          type: 'application/pdf',
+        });
+        Object.defineProperty(entrada, 'files', {
+          value: { 0: arquivo, length: 1, item: () => arquivo },
+          configurable: true,
+        });
+
+        entrada.dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const status = fixture.nativeElement.querySelector(
+          '[role=status].demandas__confirmacao',
+        ) as HTMLElement | null;
+        expect(status?.textContent?.trim()).toBe(CONFIRMACAO_DO_ENVIO);
+        expect(CONFIRMACAO_DO_ENVIO).toContain('Arquivo enviado');
+        expect(CONFIRMACAO_DO_ENVIO).not.toContain('notificado');
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
+
+    it.each([
+      ['em_verificacao', TEXTO_DA_SITUACAO.em_verificacao],
+      ['liberado', TEXTO_DA_SITUACAO.liberado],
+      ['recusado', TEXTO_DA_SITUACAO.recusado],
+    ] as const)(
+      'arquivo %s: mostra o estado real da verificacao',
+      async (situacao, texto) => {
+        const { fixture } = await montar({
+          demandas: [
+            demanda('p1', [
+              {
+                ...EM_ELABORACAO,
+                temArquivo: true,
+                arquivoServivel: situacao === 'liberado',
+                versaoDoArquivo: 1,
+                situacaoDoArquivo: situacao,
+              },
+            ]),
+          ],
+        });
+
+        expect(
+          fixture.nativeElement.querySelector('.demandas__situacao')
+            ?.textContent,
+        ).toContain(texto);
+      },
+    );
+
+    it('sem arquivo, nao ha linha de situacao', async () => {
+      const { fixture } = await montar({
+        demandas: [demanda('p1', [EM_ELABORACAO])],
+      });
+
+      expect(
+        fixture.nativeElement.querySelector('.demandas__situacao'),
+      ).toBeNull();
+    });
+
     it('nao chama a API quando nenhum arquivo foi escolhido', async () => {
       const { fixture, api } = await montar({
         demandas: [demanda('p1', [EM_ELABORACAO])],
@@ -458,13 +601,76 @@ describe('AdvogadoDemandas', () => {
         demandas: [demanda('p1', [SOLICITADO])],
       });
       await abrir(fixture);
-      expect(fixture.nativeElement.textContent).toContain('Anamnese');
+      expect(botaoCom(fixture, 'Ocultar observações')).toBeDefined();
 
-      botaoCom(fixture, 'Ocultar')?.click();
+      botaoCom(fixture, 'Ocultar observações')?.click();
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(botaoCom(fixture, 'Anamnese e observações')).toBeDefined();
+      expect(botaoCom(fixture, 'Observações')).toBeDefined();
+      expect(fixture.nativeElement.querySelector('form')).toBeNull();
     });
+  });
+});
+
+/*
+ * Bloco C (resposta 4.5 de 04/12/2026): o advogado tem ciencia da mensagem do
+ * cliente enquanto esta logado, sem e-mail. O cartao da demanda mostra
+ * quantas, e abrir as observacoes apaga o numero.
+ */
+describe('AdvogadoDemandas: mensagens novas do cliente', () => {
+  const AVISOS = {
+    observacoesNaoVistas: 2,
+    pedidos: [{ pedidoId: 'p1', observacoesNaoVistas: 2 }],
+  };
+
+  it('mostra no cartao quantas mensagens do cliente esperam', async () => {
+    const { fixture } = await montar({
+      demandas: [demanda('p1', [SOLICITADO]), demanda('p2', [SOLICITADO])],
+      avisos: AVISOS,
+    });
+
+    const indicadores = fixture.nativeElement.querySelectorAll(
+      '.demandas__novas',
+    ) as NodeListOf<HTMLElement>;
+    expect(indicadores).toHaveLength(1);
+    expect(indicadores[0].textContent).toContain(
+      '2 mensagens novas do cliente',
+    );
+  });
+
+  it('abrir as observacoes apaga o indicador', async () => {
+    const { fixture } = await montar({
+      demandas: [demanda('p1', [SOLICITADO])],
+      avisos: AVISOS,
+    });
+
+    botaoCom(fixture, 'Observações')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.demandas__novas')).toBeNull();
+    expect(TestBed.inject(AvisosDoAdvogadoService).total()).toBe(0);
+  });
+
+  /*
+   * Junção dos Blocos B e C: a ficha e as observações viraram seções
+   * separadas. Quem zera o aviso no servidor é a leitura das observações, então
+   * abrir só a ficha não pode apagar o número na tela.
+   */
+  it('abrir so a ficha nao apaga o indicador', async () => {
+    const { fixture } = await montar({
+      demandas: [demanda('p1', [SOLICITADO])],
+      avisos: AVISOS,
+    });
+
+    botaoCom(fixture, 'Ficha do cliente')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('.demandas__novas'),
+    ).not.toBeNull();
+    expect(TestBed.inject(AvisosDoAdvogadoService).total()).toBe(2);
   });
 });

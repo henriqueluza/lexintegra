@@ -1,5 +1,10 @@
 import type { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { arquivoFoiEnviado, podeSerServido, prefixoDoFluxo } from 'shared';
+import {
+  arquivoFoiEnviado,
+  podeSerServido,
+  prefixoDoFluxo,
+  situacaoDoArquivo,
+} from 'shared';
 import type {
   EntregavelResumo,
   EstadoArquivo,
@@ -156,6 +161,9 @@ export function resumoDoEntregavel(
      */
     arquivoServivel: arquivo !== null && podeSerServido(arquivo.estado),
     versaoDoArquivo: arquivo?.versao ?? null,
+    /* Bloco C: o estado real da verificacao, para a confirmacao do advogado. */
+    situacaoDoArquivo:
+      arquivo === null ? null : situacaoDoArquivo(arquivo.estado),
   };
 }
 

@@ -98,6 +98,8 @@ beforeEach(() => {
 
 it('o mapa percorre filhos e referencias sem varrer outros titulares', async () => {
   banco.documentos.set('clientes/ana/anamnese/v0', { resposta: 'texto' });
+  banco.documentos.set('pedidos/p1/ficha/atual', { fixa: {}, servico: {} });
+  banco.documentos.set('pedidos/p2/ficha/atual', { fixa: {}, servico: {} });
   banco.documentos.set('pedidos/p1/entregaveis/e1/transicoes/t1', {
     evento: 'entregue',
   });
@@ -111,14 +113,15 @@ it('o mapa percorre filhos e referencias sem varrer outros titulares', async () 
   expect(resultado.registros.map((r) => r.caminho)).toEqual(
     expect.arrayContaining([
       'clientes/ana/anamnese/v0',
+      'pedidos/p1/ficha/atual',
       'pedidos/p1/entregaveis/e1/transicoes/t1',
       'pagamentos/pay1',
       'outbox/estorno1',
     ]),
   );
-  expect(resultado.registros.some((r) => r.caminho === 'pedidos/p2')).toBe(
-    false,
-  );
+  expect(
+    resultado.registros.some((r) => r.caminho.startsWith('pedidos/p2')),
+  ).toBe(false);
 });
 
 /**

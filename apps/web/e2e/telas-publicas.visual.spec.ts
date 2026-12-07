@@ -278,7 +278,8 @@ const VITRINE_PARCELADA = [
       'Um advogado acompanha a empresa ao longo do ano.\n\nInclui a elaboração de contratos sob medida e duas reuniões de alinhamento.',
   },
   {
-    /* So assinatura parcela (novembro de 2026): era "Parecer avulso" em 7x. */
+    /* Era "Parecer avulso" em 7x ate novembro de 2026; desde 04/12/2026 avulso
+     * tambem parcela, mas o cartao continua uma assinatura. */
     id: 'parcelado-com-resto',
     nome: 'Plano semestral de pareceres',
     descricao: 'Pareceres técnicos sobre questões concretas, por seis meses.',
@@ -407,8 +408,8 @@ test.describe('regressao visual das formas de pagamento e parcelas', () => {
   });
 
   /**
-   * CARRINHO MISTO (decisao de 18/11/2026): com um servico avulso, a compra vai
-   * a vista, e o resumo diz por que e como parcelar a assinatura.
+   * CARRINHO MISTO (decisao de 18/11/2026): com um item a vista, a compra vai
+   * a vista, e o resumo diz por que e como parcelar os outros.
    */
   test('carrinho misto, sem parcelamento', async ({ page }) => {
     await liberadoComCarrinho(page, [

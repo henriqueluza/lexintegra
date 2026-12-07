@@ -1,6 +1,6 @@
 # Relatorio de qualidade
 
-Gerado por `pnpm relatorio:qualidade` em 2026-11-23.
+Gerado por `pnpm relatorio:qualidade` em 2026-12-04.
 
 Este relatorio LE o que as ferramentas ja produziram; ele nao reprova nada. Quem
 reprova e o limiar de cada uma, no lugar dela — cobertura no `jest.config.mjs`,
@@ -10,10 +10,10 @@ mutacao no `stryker.config.mjs`, complexidade e fronteiras no `pnpm lint`.
 
 | Pacote | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|
-| API (NestJS) | 92.67% | 84.13% | 91.62% | 93.93% |
-| Web (Angular) | 96.34% | 89.02% | 93.6% | 97.32% |
+| API (NestJS) | 92.76% | 83.94% | 91.54% | 93.96% |
+| Web (Angular) | 96.34% | 88.53% | 93.91% | 97.33% |
 | Scanner (ClamAV) | 100% | 92.85% | 100% | 100% |
-| shared | 97.63% | 97.72% | 99.45% | 97.53% |
+| shared | 97.84% | 97.26% | 99.54% | 97.86% |
 
 Rode `pnpm test:coverage` para atualizar.
 
@@ -25,14 +25,14 @@ reunioes entra quando a Etapa 10 existir.
 
 | Alvo | Escore | Mortos | Sobreviventes | Limiar de quebra |
 |---|---|---|---|---|
-| shared | 97.57% | 482 | 12 | 96 |
-| API | 88.99% | 574 | 71 | 86 |
+| shared | 97.51% | 469 | 12 | 96 |
+| API | 87.28% | 583 | 85 | 86 |
 
 Rode `pnpm mutacao` para atualizar.
 
 ## Complexidade ciclomatica
 
-Funcoes analisadas: **8751**. Limite do lint: **10**.
+Funcoes analisadas: **9126**. Limite do lint: **10**.
 
 | Complexidade | Funcao | Arquivo |
 |---|---|---|
@@ -40,16 +40,16 @@ Funcoes analisadas: **8751**. Limite do lint: **10**.
 | 10 | `conferirGuardas` | apps/api/src/entregaveis/entregaveis.service.ts:289 |
 | 10 | `avaliar` | apps/api/src/lgpd/eliminacao.service.ts:186 |
 | 10 | `transicao` | apps/api/src/lgpd/protocolo.ts:119 |
-| 10 | `chaveDoEvento` | apps/api/src/outbox/evento.ts:310 |
-| 10 | `registrar` | apps/api/src/outbox/outbox.service.ts:93 |
 | 10 | `traduzirFalha` | apps/web/src/app/autenticacao/sessao.service.ts:167 |
-| 10 | `montarProduto` | apps/web/src/app/paginas/admin-produtos/formulario-produto.ts:153 |
 | 10 | `traduzirFalha` | apps/web/src/app/paginas/checkout/falhas.ts:27 |
+| 10 | `enviar` | apps/web/src/app/paginas/cliente-ficha/cliente-ficha.ts:178 |
 | 10 | `agruparItens` | apps/web/src/app/paginas/landing/servicos/apresentacao.ts:77 |
+| 10 | `apresentar` | apps/web/src/app/paginas/landing/servicos/apresentacao.ts:140 |
+| 10 | `anonima` | apps/web/src/app/paginas/legal/legal.spec.ts:10 |
 
 ## Dependencias
 
-- Modulos no grafo: **785**
-- Dependencias: **3484**
+- Modulos no grafo: **806**
+- Dependencias: **3619**
 - Ciclos: **0**
 - Violacoes de fronteira: **0** erro(s), 0 aviso(s)

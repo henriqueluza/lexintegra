@@ -54,7 +54,7 @@
         formControlName="tipoCobranca"
         [opcoes]="opcoesDeTipo"
         [erro]="erroDoCampo('tipoCobranca')"
-        dica="Só assinatura pode ser parcelada no cartão. Serviço avulso é sempre à vista."
+        dica="Assinatura são os planos; serviço avulso é o que se compra um a um. As parcelas no cartão valem para os dois."
         [obrigatorio]="true"
       />
 
@@ -95,14 +95,12 @@
           [erro]="erroDoCampo('numeroRevisoesPermitidas')"
           dica="Número de revisões incluídas para cada entregável."
         />
-        @if (mostraParcelas()) {
         <app-campo
           rotulo="Parcelas no cartão"
           formControlName="parcelas"
           [erro]="erroDoCampo('parcelas')"
           dica="De 1 a 12. Use 1 para só à vista."
         />
-        }
       </div>
 
       <!--
@@ -187,6 +185,11 @@
           </app-botao>
         </div>
       </fieldset>
+
+      <!-- Bloco B: as perguntas da ficha que so este servico faz. -->
+      <app-perguntas-do-servico
+        [lista]="formulario.controls.perguntasDoServico"
+      />
 
       @if (falhaDoFormulario(); as mensagem) {
       <app-mensagem-erro variante="bloco">{{ mensagem }}</app-mensagem-erro>

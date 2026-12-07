@@ -1,7 +1,22 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { SessaoService } from '../autenticacao/sessao.service';
+import { AvisosDoAdvogadoService } from '../comum/avisos-do-advogado';
 import { ShellAutenticada } from './shell-autenticada';
+
+/** O dublê do aviso ativo: o numero e quantas vezes ligou e desligou. */
+const avisos = {
+  total: signal(0),
+  inicios: 0,
+  paradas: 0,
+  iniciar(): void {
+    avisos.inicios += 1;
+  },
+  parar(): void {
+    avisos.paradas += 1;
+  },
+};
 
 function montar(
   usuario: {
@@ -21,6 +36,7 @@ function montar(
     imports: [ShellAutenticada],
     providers: [
       provideRouter([]),
+      { provide: AvisosDoAdvogadoService, useValue: avisos },
       {
         provide: SessaoService,
         useValue: {
@@ -51,6 +67,56 @@ function montar(
     destinos,
   };
 }
+
+beforeEach(() => {
+  avisos.total.set(0);
+  avisos.inicios = 0;
+  avisos.paradas = 0;
+});
+
+/*
+ * Bloco C (resposta 4.5 de 04/12/2026): o advogado tem ciencia da mensagem do
+ * cliente enquanto esta logado. O numero mora no item "Demandas".
+ */
+describe('ShellAutenticada: aviso ativo do advogado', () => {
+  it('liga a consulta so para o advogado', () => {
+    montar({ nome: 'Ana', email: 'ana@x.test' }, 'advogado');
+    expect(avisos.inicios).toBe(1);
+  });
+
+  it.each(['cliente', 'admin'] as const)(
+    'nao consulta nada para %s',
+    (perfil) => {
+      montar({ nome: 'Ana', email: 'ana@x.test' }, perfil);
+      expect(avisos.inicios).toBe(0);
+    },
+  );
+
+  it('mostra o numero no item Demandas, com a frase para o leitor de tela', () => {
+    avisos.total.set(2);
+    const { fixture } = montar({ nome: 'Ana', email: 'ana@x.test' }, 'advogado');
+
+    const item = (
+      [...fixture.nativeElement.querySelectorAll('.shell__link')] as HTMLElement[]
+    ).find((link) => link.textContent?.includes('Demandas'));
+
+    expect(item?.querySelector('.shell__avisos')?.textContent?.trim()).toBe(
+      '2',
+    );
+    expect(item?.textContent).toContain('2 mensagens novas do cliente');
+  });
+
+  it('sem mensagem nova, nao ha numero', () => {
+    const { fixture } = montar({ nome: 'Ana', email: 'ana@x.test' }, 'advogado');
+    expect(fixture.nativeElement.querySelector('.shell__avisos')).toBeNull();
+  });
+
+  it('desliga a consulta quando a shell sai de cena', () => {
+    const { fixture } = montar({ nome: 'Ana', email: 'ana@x.test' }, 'advogado');
+    fixture.destroy();
+    expect(avisos.paradas).toBe(1);
+  });
+});
 
 describe('ShellAutenticada', () => {
   /**
@@ -158,7 +224,7 @@ describe('navegacao da shell', () => {
    * A reuniao continua dentro do cartao do pedido: um item "Reunioes" aqui seria
    * a tela de agendamento solta que o criterio de aceite da Etapa 9 proibe.
    */
-  it('oferece ao cliente os pedidos, o catalogo e a ficha, sem agendamento', () => {
+  it('oferece ao cliente os pedidos e o catalogo, sem agendamento nem ficha solta', () => {
     const { fixture } = montar(
       { nome: 'Clara', email: 'clara@x.test' },
       'cliente',
@@ -170,7 +236,6 @@ describe('navegacao da shell', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/painel',
       '/servicos',
-      '/painel/anamnese',
     ]);
     expect(links.map((link) => link.textContent).join(' ')).not.toMatch(
       /reuni|agend/i,

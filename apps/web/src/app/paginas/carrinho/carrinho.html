@@ -59,14 +59,14 @@
       >
       <!--
         A condicao do cartao muda quando um item sai do carrinho (tirar o
-        servico avulso devolve o parcelamento): a regiao e anunciada, como o
+        item mais restrito devolve o parcelamento): a regiao e anunciada, como o
         total. Sempre no DOM, para o leitor de tela ja a conhecer.
       -->
       <div class="resumo__condicao" aria-live="polite">
         @if (condicaoNoCartao()) {
         <p class="resumo__parcelas">{{ condicaoNoCartao() }}</p>
-        } @if (carrinho.avulsoImpedeParcelamento()) {
-        <p class="resumo__sem-parcelas">{{ avisoSemParcelamento }}</p>
+        } @if (avisoParcelamento()) {
+        <p class="resumo__sem-parcelas">{{ avisoParcelamento() }}</p>
         }
       </div>
       <p>

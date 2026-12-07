@@ -1,0 +1,95 @@
+<fieldset class="perguntas">
+  <legend class="perguntas__legenda">Perguntas da ficha deste serviço</legend>
+  <p class="perguntas__ajuda">
+    A primeira parte da ficha, com os dez blocos sobre a empresa, vale para
+    todos os serviços e não é editada aqui. As perguntas abaixo aparecem só para
+    quem comprar este serviço. Pedidos já feitos continuam com as perguntas do
+    dia da compra.
+  </p>
+
+  <!-- Rastreio pelo controle, como as listas do produto: reordenar nao recria o DOM. -->
+  @for (pergunta of lista().controls; track pergunta; let indice = $index; let
+  ultimo = $last) {
+  <div class="perguntas__item" [formGroup]="pergunta">
+    <p class="perguntas__numero">Pergunta {{ indice + 1 }}</p>
+
+    <app-campo
+      rotulo="Texto da pergunta"
+      formControlName="texto"
+      [erro]="erroDoTexto(pergunta)"
+      [obrigatorio]="true"
+    />
+
+    <div class="perguntas__linha">
+      <app-selecao
+        rotulo="Tipo de resposta"
+        [opcoes]="tipos"
+        formControlName="tipo"
+      />
+      <label class="perguntas__marcar">
+        <input
+          class="perguntas__marcar-controle"
+          type="checkbox"
+          formControlName="obrigatoria"
+        />
+        <span>Resposta obrigatória</span>
+      </label>
+    </div>
+
+    @if (temOpcoes(pergunta)) {
+    <app-campo
+      rotulo="Opções"
+      formControlName="opcoes"
+      [multilinha]="true"
+      [linhas]="4"
+      dica="Uma por linha, de 2 a 10."
+      [erro]="erroDasOpcoes(pergunta)"
+      [obrigatorio]="true"
+    />
+    }
+
+    <div class="perguntas__acoes">
+      <app-botao
+        variante="texto"
+        tamanho="p"
+        [desabilitado]="indice === 0"
+        [rotuloAcessivel]="'Subir a pergunta ' + (indice + 1)"
+        (click)="mover(indice, -1)"
+      >
+        Subir
+      </app-botao>
+      <app-botao
+        variante="texto"
+        tamanho="p"
+        [desabilitado]="ultimo"
+        [rotuloAcessivel]="'Descer a pergunta ' + (indice + 1)"
+        (click)="mover(indice, 1)"
+      >
+        Descer
+      </app-botao>
+      <app-botao
+        variante="texto"
+        tamanho="p"
+        icone="fecha"
+        [rotuloAcessivel]="'Remover a pergunta ' + (indice + 1)"
+        (click)="remover(indice)"
+      >
+        Remover
+      </app-botao>
+    </div>
+  </div>
+  } @empty {
+  <p class="perguntas__ajuda">Este serviço ainda não tem perguntas próprias.</p>
+  }
+
+  <div>
+    <app-botao
+      variante="secundario"
+      tamanho="p"
+      [desabilitado]="lista().length >= teto"
+      (click)="acrescentar()"
+    >
+      Adicionar pergunta
+    </app-botao>
+  </div>
+</fieldset>

@@ -38,6 +38,7 @@ import {
 import { OutboxService } from './outbox.service.js';
 import { POLITICA } from './politica.js';
 import { despacharSala, ehDaSala } from './sala-no-despachante.js';
+import { ehAviso, mensagemDoAviso } from './aviso-no-despachante.js';
 
 /**
  * O tipo que nao tem montador. NAO ALCANCAVEL: o `never` faz o compilador
@@ -433,6 +434,11 @@ export class DespachanteOutbox {
           await this.linkDeSenha(usuario.email),
         ),
       };
+    }
+
+    /* Os dois avisos do Bloco C (04/12/2026): ver `aviso-no-despachante.ts`. */
+    if (ehAviso(registro.tipo)) {
+      return { para, ...mensagemDoAviso({ ...registro, tipo: registro.tipo }) };
     }
 
     return semMontador(registro.tipo);

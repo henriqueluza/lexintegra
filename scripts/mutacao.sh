@@ -28,8 +28,21 @@ if [ -n "$(git status --porcelain -uno)" ]; then
   exit 1
 fi
 
-pnpm --filter shared exec stryker run stryker.config.mjs
-pnpm --filter api exec stryker run stryker.config.mjs
+# QUANTOS EXECUTORES EM PARALELO. Sem a variavel, o Stryker decide pelo numero
+# de CPUs (4 no executor do GitHub). Cada executor e um Jest inteiro da API sob
+# `--experimental-vm-modules`: medido em 04/12/2026, tres deles somaram 6,6 GB
+# de pico cerca de 2,5 minutos depois de a corrida da API comecar — o mesmo
+# ponto em que o executor do GitHub "perdeu a comunicacao" nos PRs #107 e #109.
+# No CI (o GitHub Actions define `CI=true`) o padrao e 2; localmente, o do
+# Stryker. `MUTACAO_CONCORRENCIA` sobrepoe os dois.
+CONCORRENCIA=()
+EXECUTORES="${MUTACAO_CONCORRENCIA:-${CI:+2}}"
+if [ -n "$EXECUTORES" ]; then
+  CONCORRENCIA=(--concurrency "$EXECUTORES")
+fi
+
+pnpm --filter shared exec stryker run stryker.config.mjs ${CONCORRENCIA[@]+"${CONCORRENCIA[@]}"}
+pnpm --filter api exec stryker run stryker.config.mjs ${CONCORRENCIA[@]+"${CONCORRENCIA[@]}"}
 
 if [ -n "$(git status --porcelain -uno)" ]; then
   echo "" >&2

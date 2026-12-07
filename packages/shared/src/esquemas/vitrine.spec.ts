@@ -37,14 +37,18 @@ describe('paraVitrine', () => {
   });
 
   /**
-   * A vitrine publica a parcela JA DECIDIDA: avulso sai 1 mesmo que o documento
-   * traga outro numero. A tela nao tem como anunciar o que o servidor nao manda.
+   * A vitrine publica a parcela JA DECIDIDA, a do produto em qualquer tipo
+   * (resposta do escritorio de 04/12/2026): o avulso parcelado sai parcelado.
    */
-  it('anuncia o avulso a vista, mesmo com parcelas gravadas', () => {
+  it('anuncia o avulso nas parcelas gravadas', () => {
     const vitrine = paraVitrine({ ...PRODUTO, tipoCobranca: 'avulso' });
 
-    expect(vitrine.parcelas).toBe(1);
+    expect(vitrine.parcelas).toBe(12);
     expect(vitrine.tipoCobranca).toBe('avulso');
+  });
+
+  it('parcelas invalidas saem a vista', () => {
+    expect(paraVitrine({ ...PRODUTO, parcelas: 0 }).parcelas).toBe(1);
   });
 
   it('produto nao classificado segue anunciando o que anunciava', () => {

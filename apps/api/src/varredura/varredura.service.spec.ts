@@ -5,6 +5,9 @@ import { TIPO_DOCX } from 'shared';
 import { ArmazenamentoFalso } from '../armazenamento/armazenamento-falso.js';
 import { DOCX, TIPOS_DOCM, zip } from '../arnes-docx.js';
 import { FirestoreFalso } from '../firestore-falso.js';
+import type { EnfileiradorDeEventos } from '../outbox/enfileirador.service.js';
+import { OutboxService } from '../outbox/outbox.service.js';
+import { configuracaoDoOutbox } from '../outbox/politica.js';
 import type { TarefaDeVarredura } from './fila.js';
 import { ScannerFalso } from './scanner.js';
 import { VarreduraService } from './varredura.service.js';
@@ -29,6 +32,7 @@ const TAREFA_ENTREGAVEL: TarefaDeVarredura = {
 
 interface Arranjo {
   banco: FirestoreFalso;
+  enfileirados: string[];
   armazenamento: ArmazenamentoFalso;
   scanner: ScannerFalso;
   varredura: VarreduraService;
@@ -36,6 +40,13 @@ interface Arranjo {
 
 function montar(conteudo: Uint8Array = PDF, tipo = 'application/pdf'): Arranjo {
   const banco = new FirestoreFalso();
+  const enfileirados: string[] = [];
+
+  banco.documentos.set('pedidos/pedido-1', {
+    clienteId: 'uid-clara',
+    advogadoId: 'uid-ana',
+    snapshot: { nome: 'Contrato social' },
+  });
 
   banco.documentos.set('pedidos/pedido-1/anexos/anexo-1', {
     nome: 'doc.pdf',
@@ -80,12 +91,23 @@ function montar(conteudo: Uint8Array = PDF, tipo = 'application/pdf'): Arranjo {
 
   return {
     banco,
+    enfileirados,
     armazenamento,
     scanner,
     varredura: new VarreduraService(
       banco as unknown as Firestore,
       armazenamento,
       scanner,
+      new OutboxService(
+        banco as unknown as Firestore,
+        configuracaoDoOutbox({}),
+      ),
+      {
+        enfileirarPorId: (id: string) => {
+          enfileirados.push(id);
+          return Promise.resolve();
+        },
+      } as unknown as EnfileiradorDeEventos,
     ),
   };
 }
@@ -130,6 +152,125 @@ describe('VarreduraService', () => {
           'arquivoAtual.estado'
         ],
       ).toBe('limpo');
+    });
+  });
+
+  /*
+   * Bloco C (resposta 4.3 de 04/12/2026): o cliente recebe um e-mail quando o
+   * documento fica disponivel. "Disponivel" e `limpo` — antes disso o portao
+   * nao serve o arquivo (regra inviolavel 6) —, entao o aviso nasce NA MESMA
+   * TRANSACAO que grava o veredito, e nao no envio do advogado.
+   */
+  describe('aviso de documento disponivel', () => {
+    const ID_DO_AVISO = 'documento-disponivel_pedido-1_001_v1';
+
+    function outbox(banco: FirestoreFalso): string[] {
+      return [...banco.documentos.keys()].filter((c) =>
+        c.startsWith('outbox/'),
+      );
+    }
+
+    it('o entregavel limpo registra o aviso ao cliente e enfileira depois', async () => {
+      const { varredura, banco, enfileirados } = montar();
+
+      await varredura.processar(TAREFA_ENTREGAVEL);
+
+      expect(banco.documentos.get(`outbox/${ID_DO_AVISO}`)).toMatchObject({
+        tipo: 'documento-disponivel',
+        destinatarioUid: 'uid-clara',
+        estado: 'pendente',
+        documento: {
+          pedidoId: 'pedido-1',
+          entregavelId: '001',
+          versao: 1,
+          servico: 'Contrato social',
+        },
+      });
+      expect(enfileirados).toEqual([ID_DO_AVISO]);
+    });
+
+    it('o veredito e o aviso saem na mesma transacao', async () => {
+      const { varredura, banco } = montar();
+
+      await varredura.processar(TAREFA_ENTREGAVEL);
+
+      expect(banco.escritas).toEqual([
+        `create outbox/${ID_DO_AVISO}`,
+        'update pedidos/pedido-1/entregaveis/001',
+      ]);
+    });
+
+    it('o aviso nao leva o nome do arquivo', async () => {
+      const { varredura, banco } = montar();
+
+      await varredura.processar(TAREFA_ENTREGAVEL);
+
+      expect(JSON.stringify(banco.documentos.get(`outbox/${ID_DO_AVISO}`))).not.toContain(
+        'parecer.pdf',
+      );
+    });
+
+    /** A tarefa reentregue sobre a mesma versao cai no mesmo documento. */
+    it('a mesma versao varrida de novo nao gera segundo aviso', async () => {
+      const { varredura, banco, armazenamento } = montar();
+
+      await varredura.processar(TAREFA_ENTREGAVEL);
+      armazenamento.semear(
+        { balde: 'quarentena', caminho: TAREFA_ENTREGAVEL.caminho },
+        PDF,
+      );
+      await varredura.processar(TAREFA_ENTREGAVEL);
+
+      expect(outbox(banco)).toEqual([`outbox/${ID_DO_AVISO}`]);
+    });
+
+    /** Regra inviolavel 16: o anexo do cliente nao dispara nada. */
+    it('o anexo do cliente limpo nao avisa ninguem', async () => {
+      const { varredura, banco, enfileirados } = montar();
+
+      await varredura.processar(TAREFA_ANEXO);
+
+      expect(outbox(banco)).toEqual([]);
+      expect(enfileirados).toEqual([]);
+    });
+
+    it('o entregavel reprovado nao avisa o cliente', async () => {
+      const { varredura, banco, scanner } = montar();
+      scanner.responderCom({ veredito: 'infectado', assinatura: 'X' });
+
+      await varredura.processar(TAREFA_ENTREGAVEL);
+
+      expect(outbox(banco)).toEqual([]);
+    });
+
+    /*
+     * A tarefa de uma versao ANTIGA terminando depois de o advogado ter pedido
+     * o envio da seguinte. Gravar `limpo` agora marcaria a versao NOVA — ainda
+     * nao varrida — como servivel, e o aviso falaria de um arquivo que o
+     * cliente nao consegue baixar.
+     */
+    it('a tarefa de uma versao superada nao marca a versao nova nem avisa', async () => {
+      const { varredura, banco } = montar();
+      const caminho = 'pedidos/pedido-1/entregaveis/001';
+      const atual = banco.documentos.get(caminho) as {
+        arquivoAtual: Record<string, unknown>;
+      };
+      banco.documentos.set(caminho, {
+        ...atual,
+        arquivoAtual: {
+          ...atual.arquivoAtual,
+          versao: 2,
+          estado: 'pendente_upload',
+          caminho: 'entregaveis/pedido-1/001/v2',
+        },
+      });
+
+      await varredura.processar(TAREFA_ENTREGAVEL);
+
+      expect(banco.documentos.get(caminho)?.['arquivoAtual.estado']).toBe(
+        undefined,
+      );
+      expect(outbox(banco)).toEqual([]);
     });
   });
 

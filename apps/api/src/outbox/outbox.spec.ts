@@ -122,6 +122,75 @@ describe('idDoEvento', () => {
   });
 
   /* ---------------------------------------------------------------------- */
+  /* Bloco C do lote de novembro: os avisos                                   */
+  /* ---------------------------------------------------------------------- */
+
+  describe('avisos do Bloco C', () => {
+    const compra = { servicos: ['Contrato social'], valorCentavos: 15_000 };
+
+    /** Um aviso por COMPRA e por administrador, e nao um por pedido (4.1). */
+    it('o pedido novo tem a cobranca e o administrador como chave', () => {
+      const evento = {
+        tipo: 'pedido-novo' as const,
+        destinatarioUid: 'uid-admin-1',
+        cobrancaId: 'pix_1',
+        compra,
+      };
+      expect(idDoEvento(evento.tipo, chaveDoEvento(evento))).toBe(
+        'pedido-novo_pix_1_uid-admin-1',
+      );
+      expect(
+        chaveDoEvento({ ...evento, destinatarioUid: 'uid-admin-2' }),
+      ).not.toBe(chaveDoEvento(evento));
+    });
+
+    /** O webhook repetido cai no mesmo documento: o id nao depende do relogio. */
+    it('o pedido novo nao depende do instante', () => {
+      const evento = {
+        tipo: 'pedido-novo' as const,
+        destinatarioUid: 'uid-admin-1',
+        cobrancaId: 'pix_1',
+        compra,
+      };
+      expect(idDoEvento(evento.tipo, chaveDoEvento(evento), 0)).toBe(
+        idDoEvento(evento.tipo, chaveDoEvento(evento), 10 ** 12),
+      );
+    });
+
+    /**
+     * Um por VERSAO do arquivo de cada entregavel: a tarefa de varredura
+     * reentregue cai no mesmo documento, e a versao seguinte tem o seu.
+     */
+    it('o documento disponivel tem pedido, entregavel e versao como chave', () => {
+      const evento = {
+        tipo: 'documento-disponivel' as const,
+        destinatarioUid: 'uid-cliente',
+        documento: {
+          pedidoId: 'pix_1_001',
+          entregavelId: '001',
+          versao: 2,
+          servico: 'Contrato social',
+        },
+      };
+      expect(idDoEvento(evento.tipo, chaveDoEvento(evento))).toBe(
+        'documento-disponivel_pix_1_001_001_v2',
+      );
+      expect(
+        chaveDoEvento({
+          ...evento,
+          documento: { ...evento.documento, versao: 3 },
+        }),
+      ).not.toBe(chaveDoEvento(evento));
+      expect(
+        chaveDoEvento({
+          ...evento,
+          documento: { ...evento.documento, entregavelId: '002' },
+        }),
+      ).not.toBe(chaveDoEvento(evento));
+    });
+  });
+
+  /* ---------------------------------------------------------------------- */
   /* Os tres da Etapa 10                                                      */
   /* ---------------------------------------------------------------------- */
 
@@ -551,6 +620,104 @@ describe('DespachanteOutbox', () => {
     expect(transporte.enviadas[0].corpoHtml).toContain('33.906.250/0001-44');
     expect(transporte.enviadas[0].corpoTexto).toContain('Esta mensagem');
   });
+
+  /*
+   * Bloco C (respostas de 04/12/2026, 4.1 e 4.3). Os dois avisos saem com o
+   * layout central e o link para a area certa, e NENHUM leva dado do titular:
+   * o do administrador nao tem nome nem e-mail do cliente; o do cliente nao tem
+   * o arquivo nem o nome dele.
+   */
+  describe('avisos do Bloco C', () => {
+    it('o pedido novo lista os servicos, o valor e o link da distribuicao', async () => {
+      const { despachante, transporte } = montarCenario({
+        registro: {
+          ...REGISTRO,
+          tipo: 'pedido-novo',
+          destinatarioUid: 'uid-admin',
+          cobrancaId: 'pix_1',
+          compra: {
+            servicos: ['Contrato social', 'Registro de marca'],
+            valorCentavos: 123_456,
+          },
+        },
+      });
+
+      await expect(despachante.despachar('evento')).resolves.toBe('entregue');
+
+      const enviada = transporte.enviadas[0];
+      expect(enviada.assunto).toBe('Nova compra com 2 pedidos na LexIntegra');
+      expect(enviada.corpoTexto).toContain('Contrato social');
+      expect(enviada.corpoTexto).toContain('Registro de marca');
+      expect(enviada.corpoTexto).toContain('R$');
+      expect(enviada.corpoTexto).toContain('1.234,56');
+      expect(enviada.corpoTexto).toContain(
+        `${urlDaAplicacao()}/admin/distribuicao`,
+      );
+      expect(enviada.corpoHtml).toContain('<!doctype html>');
+      expect(enviada.chaveIdempotencia).toBe('evento-c0');
+    });
+
+    it('o pedido novo de um item so fala no singular', async () => {
+      const { despachante, transporte } = montarCenario({
+        registro: {
+          ...REGISTRO,
+          tipo: 'pedido-novo',
+          cobrancaId: 'pix_1',
+          compra: { servicos: ['Contrato social'], valorCentavos: 15_000 },
+        },
+      });
+
+      await despachante.despachar('evento');
+
+      expect(transporte.enviadas[0].assunto).toBe('Novo pedido na LexIntegra');
+      expect(transporte.enviadas[0].corpoTexto).toContain('1 pedido para');
+    });
+
+    it('o pedido novo sem o resumo da compra falha, e nao manda texto vazio', async () => {
+      const { despachante, transporte, concluidos } = montarCenario({
+        registro: { ...REGISTRO, tipo: 'pedido-novo', cobrancaId: 'pix_1' },
+      });
+
+      await expect(despachante.despachar('evento')).resolves.toBe('falhou');
+      expect(transporte.enviadas).toHaveLength(0);
+      expect(concluidos[0].estado).toBe('falhou');
+    });
+
+    it('o documento disponivel aponta o painel e nao leva o arquivo', async () => {
+      const { despachante, transporte } = montarCenario({
+        registro: {
+          ...REGISTRO,
+          tipo: 'documento-disponivel',
+          destinatarioUid: 'uid-cliente',
+          documento: {
+            pedidoId: 'pix_1_001',
+            entregavelId: '001',
+            versao: 1,
+            servico: 'Contrato social',
+          },
+        },
+      });
+
+      await expect(despachante.despachar('evento')).resolves.toBe('entregue');
+
+      const enviada = transporte.enviadas[0];
+      expect(enviada.assunto).toBe('Há um documento novo no seu pedido');
+      expect(enviada.corpoTexto).toContain('Contrato social');
+      expect(enviada.corpoTexto).toContain(`${urlDaAplicacao()}/painel`);
+      expect(enviada.anexos).toBeUndefined();
+      expect(enviada.acao?.url).toBe(`${urlDaAplicacao()}/painel`);
+    });
+
+    it('o documento disponivel sem referencia falha', async () => {
+      const { despachante, transporte } = montarCenario({
+        registro: { ...REGISTRO, tipo: 'documento-disponivel' },
+      });
+
+      await expect(despachante.despachar('evento')).resolves.toBe('falhou');
+      expect(transporte.enviadas).toHaveLength(0);
+    });
+  });
+
   /**
    * B2, decisoes.md 5.1: o texto e versionado no repositorio, um por situacao,
    * e nao mais o modelo `password-reset` do painel do Resend. O link entra no

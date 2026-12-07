@@ -1,9 +1,22 @@
-/* Direcao B (Pauta), herdada da shell autenticada. */
+/* Direcao B (Pauta), herdada da shell autenticada. Regra 8: so token semantico. */
 .ficha {
   max-width: var(--medida-texto);
   display: flex;
   flex-direction: column;
   gap: var(--s4);
+}
+
+.ficha__voltar {
+  align-self: flex-start;
+  color: var(--acento);
+  font-size: var(--t-menor);
+  font-weight: var(--peso-medio);
+  text-decoration: underline;
+  text-underline-offset: var(--s1);
+}
+
+.ficha__voltar:hover {
+  color: var(--acento-forte);
 }
 
 .ficha h1 {

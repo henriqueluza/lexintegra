@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
 } from '@angular/core';
 import {
@@ -11,6 +12,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { SessaoService } from '../autenticacao/sessao.service';
+import { AvisosDoAdvogadoService } from '../comum/avisos-do-advogado';
 import { Icone, type NomeIcone } from '../ui/icone/icone';
 
 interface ItemDeMenu {
@@ -19,8 +21,13 @@ interface ItemDeMenu {
   readonly icone: NomeIcone;
   /** Primeiro item de um grupo que merece separacao visual. */
   readonly grupo?: string;
-  /** `/painel` casaria com `/painel/anamnese` sem isto. */
+  /** `/painel` casaria com `/painel/ficha` sem isto. */
   readonly exata?: boolean;
+  /**
+   * Bloco C: quantas mensagens do cliente esperam o advogado. So o item
+   * "Demandas" do advogado tem, e so aparece acima de zero.
+   */
+  readonly avisos?: number;
 }
 
 /**
@@ -41,6 +48,21 @@ interface ItemDeMenu {
 export class ShellAutenticada {
   private readonly sessao = inject(SessaoService);
   private readonly router = inject(Router);
+  private readonly avisos = inject(AvisosDoAdvogadoService);
+
+  /**
+   * O AVISO ATIVO DO ADVOGADO (Bloco C, resposta 4.5 de 04/12/2026): a shell
+   * liga a consulta periodica so para o perfil de advogado, e desliga ao sair
+   * da area autenticada ou trocar de perfil. Rota publica nao passa por aqui
+   * (regra inviolavel 10).
+   */
+  constructor() {
+    effect((aoLimpar) => {
+      if (this.sessao.perfil() !== 'advogado') return;
+      this.avisos.iniciar();
+      aoLimpar(() => this.avisos.parar());
+    });
+  }
 
   /**
    * Navegacao derivada do PERFIL, nao da rota atual.
@@ -94,7 +116,12 @@ export class ShellAutenticada {
 
     if (perfil === 'advogado') {
       return [
-        { rota: '/advogado/demandas', rotulo: 'Demandas', icone: 'pasta' },
+        {
+          rota: '/advogado/demandas',
+          rotulo: 'Demandas',
+          icone: 'pasta',
+          avisos: this.avisos.total(),
+        },
         /*
          * Etapa 10, e desde 07/10/2026 o calendario do mes: as reunioes marcadas
          * e os horarios de atendimento numa tela so (era "Agenda" mais
@@ -112,12 +139,11 @@ export class ShellAutenticada {
           icone: 'pasta',
           exata: true,
         },
+        /*
+         * Sem "Ficha inicial" desde o Bloco B: a ficha e de cada pedido, e o
+         * caminho ate ela e o cartao do pedido.
+         */
         { rota: '/servicos', rotulo: 'Contratar serviço', icone: 'grade' },
-        {
-          rota: '/painel/anamnese',
-          rotulo: 'Ficha inicial',
-          icone: 'documento',
-        },
       ];
     }
 
@@ -151,10 +177,19 @@ export class ShellAutenticada {
     return usuario === null ? '' : iniciaisDe(usuario.nome, usuario.email);
   });
 
+  protected readonly rotuloDosAvisos = rotuloDosAvisos;
+
   protected async sair(): Promise<void> {
     await this.sessao.sair();
     await this.router.navigateByUrl('/entrar');
   }
+}
+
+/** O texto que o leitor de tela ouve junto do numero do menu. */
+export function rotuloDosAvisos(quantidade: number): string {
+  return quantidade === 1
+    ? '1 mensagem nova do cliente'
+    : `${String(quantidade)} mensagens novas do cliente`;
 }
 
 /** Duas iniciais do nome (primeiro e ultimo), ou a primeira letra do e-mail. */

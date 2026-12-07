@@ -81,6 +81,8 @@ describe('snapshot imutavel contra o Firestore', () => {
         descricaoDetalhada: 'Outro texto detalhado, escrito depois da compra.',
         entregaveis: ['Um so'],
         textosOrientativos: [],
+        /* E as perguntas do servico (Bloco B). */
+        perguntasDoServico: [],
       },
       ADMIN,
     );
@@ -99,6 +101,7 @@ describe('snapshot imutavel contra o Firestore', () => {
       parcelas: DUE_DILIGENCE.parcelas,
       tipoCobranca: DUE_DILIGENCE.tipoCobranca,
       descricaoDetalhada: DUE_DILIGENCE.descricaoDetalhada,
+      perguntasDoServico: DUE_DILIGENCE.perguntasDoServico,
     });
   });
 

@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type { AnexoDeclarado, AnexoResumo } from 'shared/esquemas/anexo';
 import type { ObservacaoResumo } from 'shared/esquemas/observacao';
 import type { CartaoPedido, EntregavelResumo } from 'shared/esquemas/pedido';
@@ -44,6 +45,7 @@ export const AVISO_DE_PAUSA =
   selector: 'app-cartao-pedido',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     Botao,
     Campo,
     CancelamentoPedido,
@@ -95,6 +97,18 @@ export class CartaoPedidoComponent {
       return situacao === 'cancelado' ? 'Cancelado' : 'Estornado';
     }
     return distribuido ? 'Em andamento' : 'Em análise';
+  }
+
+  /** Bloco B: a ficha deste pedido ainda nao foi enviada, e ainda da tempo. */
+  protected fichaPendente(): boolean {
+    const { ficha } = this.pedido();
+    return ficha.editavel && !ficha.preenchida;
+  }
+
+  protected readonly rotaDaFicha = '/painel/ficha';
+
+  protected consultaDaFicha(): { pedido: string } {
+    return { pedido: this.pedido().id };
   }
 
   /** A quantidade do snapshot decide, nao o tipo: ha avulso com uma reuniao. */

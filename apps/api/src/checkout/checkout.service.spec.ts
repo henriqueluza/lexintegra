@@ -193,7 +193,7 @@ describe('CheckoutService', () => {
       );
       expect(
         itens.find((i) => i.produtoOrigemId === arranjo.parecer)?.snapshot,
-      ).toEqual(PARECER);
+      ).toEqual({ ...PARECER, perguntasDoServico: [] });
     });
 
     it('cobra no gateway o total congelado, com o id do checkout', async () => {
@@ -704,19 +704,29 @@ describe('CheckoutService', () => {
       const PLANO_12 = { tipoCobranca: 'assinatura', parcelas: 12 } as const;
       const PLANO_3 = { tipoCobranca: 'assinatura', parcelas: 3 } as const;
       const AVULSO = { tipoCobranca: 'avulso', parcelas: 1 } as const;
+      const AVULSO_3 = { tipoCobranca: 'avulso', parcelas: 3 } as const;
 
       it('assinatura sozinha parcela nas vezes do produto', async () => {
         expect(await tetoPara([PLANO_12])).toBe(12);
       });
 
-      it('avulso sozinho e a vista', async () => {
+      it('avulso a vista sozinho e a vista', async () => {
         expect(await tetoPara([AVULSO])).toBe(1);
       });
 
-      /** Decisao de 18/11/2026: o carrinho misto vai inteiro a vista. */
-      it('assinatura com avulso vai inteira a vista', async () => {
+      /** Resposta do escritorio de 04/12/2026, item 2.1: avulso tambem parcela. */
+      it('avulso parcelado sozinho parcela nas vezes do produto', async () => {
+        expect(await tetoPara([AVULSO_3])).toBe(3);
+      });
+
+      /** Decisao de 18/11/2026: o item com menos parcelas limita a compra. */
+      it('assinatura com avulso a vista vai inteira a vista', async () => {
         expect(await tetoPara([PLANO_12, AVULSO])).toBe(1);
         expect(await tetoPara([AVULSO, PLANO_12])).toBe(1);
+      });
+
+      it('assinatura com avulso parcelado vale o menor', async () => {
+        expect(await tetoPara([PLANO_12, AVULSO_3])).toBe(3);
       });
 
       it('entre duas assinaturas vale a menor', async () => {
@@ -725,10 +735,10 @@ describe('CheckoutService', () => {
     });
 
     /**
-     * Um avulso gravado com parcelas (documento anterior a regra, ou editado por
-     * fora da API) continua a vista: quem decide e o tipo congelado.
+     * Quem decide e o numero congelado no snapshot, nao o tipo (04/12/2026): um
+     * avulso gravado com parcelas por fora da API parcela nesse numero.
      */
-    it('avulso com parcelas gravadas no documento continua a vista', async () => {
+    it('avulso com parcelas gravadas no documento parcela nelas', async () => {
       const arranjo = await montar();
       await arranjo.banco
         .collection('produtos')
@@ -741,7 +751,7 @@ describe('CheckoutService', () => {
         AGORA,
       );
 
-      expect(arranjo.gateway.maxParcelas.get(iniciado.checkoutId)).toBe(1);
+      expect(arranjo.gateway.maxParcelas.get(iniciado.checkoutId)).toBe(7);
     });
 
     /** Produto ainda nao classificado (legado) anuncia o que ja anunciava. */

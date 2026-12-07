@@ -190,7 +190,7 @@ um dia depois do deploy que a aplicou.
 | **Firebase Auth** | A conta de login do cliente. Fora do Brasil (arquitetura, seção 13) |
 | **Cópias baixadas pelo escritório** | Entregáveis e anexos baixados por advogados ficam nas máquinas deles, fora do sistema |
 | **Pagamentos órfãos** | `pagamentos/{cobrancaId}` com `situacao` anômala guarda só ids e valor. Sem vínculo recuperável, o sistema não sabe de qual titular é, e a conciliação é humana (runbook do titular e [`pagamento-orfao.md`](../runbooks/pagamento-orfao.md)) |
-| **Ficha de anamnese** | `clientes/{uid}/anamnese/definitiva-v1` (e a `provisoria-v0`, de quem respondeu o stub). Dados da **empresa**, sem dado sensível do art. 5º, II; faturamento, passivo trabalhista, autuações e reclamações são confidenciais. Lida só pelo advogado atribuído e pelo administrador; entra na exportação do titular. Prazo de guarda: o do cadastro, 5 anos depois do último pedido (decisoes.md, 2.1) |
+| **Ficha de anamnese** | Desde 04/12/2026, uma por pedido, em `pedidos/{id}/ficha/atual` (parte fixa sobre a empresa e respostas às perguntas do serviço). Antes, uma por cliente: `clientes/{uid}/anamnese/definitiva-v1` (e a `provisoria-v0`, de quem respondeu o stub), que não é mais escrita e continua legível. Dados da **empresa**, sem dado sensível do art. 5º, II; faturamento, passivo trabalhista, autuações e reclamações são confidenciais. Lida só pelo advogado atribuído e pelo administrador; entra na exportação do titular. Prazo de guarda: o do cadastro, 5 anos depois do último pedido (decisoes.md, 2.1) |
 | **Anexos do cliente** | 30 dias depois de todos os entregáveis do pedido em `entregue`, no mesmo ciclo dos entregáveis (seção 3) |
 | **Equipe (advogados e administradores)** | `advogados/{uid}` e `administradores/{uid}` guardam nome e e-mail de quem trabalha na plataforma, fora do mapa do **cliente** (`lgpd/mapa.ts`). O log de auditoria (`auditoria/`, B2) guarda quem fez cada ação administrativa e, na edição de advogado, o e-mail antes e depois; está no mapa pelo `alvo`, como `trilha` (append-only, nunca eliminado). A guarda dos dados da equipe segue o contrato de trabalho de cada um, fora desta política |
 | **Pré-cadastros que nunca compraram** | Eliminados 6 meses depois do último envio, pela rotina diária (seção 3) |
@@ -255,6 +255,7 @@ eliminação). A coluna **Grupo** diz a guarda (seção 3).
 | `checkouts` | `preCadastroId` | nome e e-mail do comprador, itens congelados | `eliminavel` | **TTL** (`apagarApos`: vencimento da cobrança + 48 h, até ~24 h de atraso do Firestore); ou a pedido |
 | `clientes/{uid}` | `uid` | nome, e-mail, produtos contratados | `contrato` | Eliminação total, 5 anos depois do último pedido |
 | `clientes/{uid}/anamnese` | pai | dados da empresa (confidenciais, não sensíveis) | `contrato` | Idem |
+| `pedidos/…/ficha` | pai | ficha do pedido desde 04/12/2026: os mesmos dados da empresa, mais as respostas às perguntas do serviço | `contrato` | Idem |
 | `pedidos` | `clienteId` | snapshot do produto, situação, advogado atribuído | `contrato` | Idem |
 | `pedidos/…/entregaveis` e `…/transicoes` | pai | nome e estado do arquivo; quem fez cada transição | `contrato` | Idem; o arquivo em si sai antes (30 dias, seção 3) |
 | `pedidos/…/observacoes` | pai | texto livre do cliente e do escritório | `contrato` | Idem |

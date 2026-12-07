@@ -31,6 +31,16 @@ const DUE_DILIGENCE: NovoProduto = {
   tipoCobranca: 'assinatura',
   descricaoDetalhada:
     'Texto detalhado do produto, com o que ele cobre e como funciona.',
+  /* Bloco B: as perguntas do servico entram no snapshot e nao mudam depois. */
+  perguntasDoServico: [
+    {
+      id: 'socios',
+      texto: 'Quantos socios a empresa tem?',
+      tipo: 'texto',
+      opcoes: [],
+      obrigatoria: true,
+    },
+  ],
 };
 
 interface Arranjo {
@@ -380,6 +390,7 @@ describe('PedidosService', () => {
           numeroRevisoesPermitidas: 9,
           parcelas: 1,
           entregaveis: ['Outro entregavel'],
+          perguntasDoServico: [],
         },
         ADMIN,
       );

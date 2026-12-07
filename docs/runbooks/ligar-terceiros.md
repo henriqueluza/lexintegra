@@ -215,9 +215,9 @@ não nasce; a proteção é o alerta `pagamento.webhook-evento-desconhecido` ou
 `pagamento.webhook-ilegivel`, e o evento pode ser reenviado pelos *Webhook
 Logs* depois da correção ([`webhook-fora-do-ar.md`](webhook-fora-do-ar.md)).
 
-**Parcelas (emenda de 18/11/2026 ao ADR-19).** A cobrança de cartão leva o
-teto de parcelas (`card.maxInstallments`): o menor número entre os itens do
-carrinho, e 1 quando há um serviço avulso, porque só assinatura parcela. O
+**Parcelas (emendas de 18/11 e 04/12/2026 ao ADR-19).** A cobrança de cartão
+leva o teto de parcelas (`card.maxInstallments`): o menor número entre os
+itens do carrinho, avulsos inclusive (cada produto tem o seu número). O
 pedido não guarda em quantas vezes a pessoa pagou, e o valor que o webhook
 confere é o `amount` da cobrança, igual ao total do checkout. O campo veio da
 documentação do AbacatePay e ainda não foi visto funcionando: o roteiro da

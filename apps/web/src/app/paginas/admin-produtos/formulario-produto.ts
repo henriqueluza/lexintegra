@@ -14,6 +14,11 @@ import {
   TIPOS_COBRANCA,
   type TipoCobranca,
 } from 'shared/tipo-cobranca';
+import {
+  perguntasDoFormulario,
+  type ListaDePerguntas,
+  type PerguntaEditavel,
+} from './formulario-perguntas';
 import { paraCampoDePreco, paraCentavos, paraInteiro } from './valores';
 
 /**
@@ -60,6 +65,8 @@ export type FormularioProduto = FormGroup<{
   parcelas: Texto;
   entregaveis: FormArray<Texto>;
   textosOrientativos: FormArray<Texto>;
+  /** Bloco B: as perguntas da ficha que sao deste servico. */
+  perguntasDoServico: ListaDePerguntas;
 }>;
 
 export function criarFormulario(fb: FormBuilder): FormularioProduto {
@@ -80,6 +87,7 @@ export function criarFormulario(fb: FormBuilder): FormularioProduto {
     parcelas: ['1', [Validators.required]],
     entregaveis: fb.nonNullable.array<FormControl<string>>([]),
     textosOrientativos: fb.nonNullable.array<FormControl<string>>([]),
+    perguntasDoServico: new FormArray<PerguntaEditavel>([]),
   });
 }
 
@@ -89,10 +97,6 @@ export function mostraCamposDeReuniao(
   incluiReuniao: boolean,
 ): boolean {
   return tipo !== 'avulso' || incluiReuniao;
-}
-
-export function mostraParcelas(tipo: TipoEscolhido): boolean {
-  return tipo !== 'avulso';
 }
 
 /**
@@ -114,7 +118,6 @@ export function aplicarVisibilidade(formulario: FormularioProduto): void {
   };
 
   const c = formulario.controls;
-  alternar(c.parcelas, mostraParcelas(tipoCobranca));
   alternar(c.quantidadeReunioes, reuniao);
   alternar(c.prazoValidadeReunioesDias, reuniao);
   alternar(c.intervaloMinimoReunioesDias, reuniao);
@@ -146,8 +149,8 @@ export function paraFormulario(
  * valida de novo com o mesmo schema — isto aqui e para a pessoa ver o erro antes
  * de mandar, nao para substituir a validacao do servidor.
  *
- * Avulso manda `parcelas: 1` (so assinatura parcela) e, sem reuniao, zero nos
- * campos de reuniao. O prazo mantem o valor do formulario porque o schema exige
+ * As parcelas vao como digitadas, nos dois tipos (resposta do escritorio de
+ * 04/12/2026). Avulso sem reuniao manda zero nos campos de reuniao. O prazo mantem o valor do formulario porque o schema exige
  * pelo menos um dia e, sem reuniao, ele nao tem efeito.
  */
 export function montarProduto(
@@ -168,7 +171,7 @@ export function montarProduto(
       ? paraInteiro(bruto.intervaloMinimoReunioesDias)
       : 0,
     numeroRevisoesPermitidas: paraInteiro(bruto.numeroRevisoesPermitidas),
-    parcelas: mostraParcelas(tipo) ? paraInteiro(bruto.parcelas) : 1,
+    parcelas: paraInteiro(bruto.parcelas),
   };
 
   if (precoCentavos === null || Object.values(inteiros).includes(null)) {
@@ -183,6 +186,9 @@ export function montarProduto(
     precoCentavos,
     entregaveis: limpar(bruto.entregaveis),
     textosOrientativos: limpar(bruto.textosOrientativos),
+    perguntasDoServico: perguntasDoFormulario(
+      formulario.controls.perguntasDoServico,
+    ),
     ...(inteiros as Record<keyof typeof inteiros, number>),
   };
 }
@@ -195,7 +201,7 @@ function limpar(valores: readonly string[]): string[] {
 
 export type CampoDoFormulario = Exclude<
   keyof FormularioProduto['controls'],
-  'entregaveis' | 'textosOrientativos' | 'incluiReuniao'
+  'entregaveis' | 'textosOrientativos' | 'incluiReuniao' | 'perguntasDoServico'
 >;
 
 /**
