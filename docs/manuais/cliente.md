@@ -256,7 +256,23 @@ aprovado, a devolução começa em até 5 dias úteis, pelo mesmo meio de
 pagamento (no PIX, na hora; no cartão, no prazo da operadora). Seus direitos
 pelo Código de Defesa do Consumidor estão preservados.
 
-## 11. Seus dados
+## 11. Pedir outros serviços ao escritório
+
+Defesa em processo, propositura de ação, realização de audiência e diligências
+administrativas não estão no catálogo: cada caso tem o seu escopo e o seu
+preço. Para pedir um desses serviços, abra **Fale com o escritório** no menu
+(`/painel/atendimento`), escolha o tipo de serviço, conte o caso e, se quiser,
+deixe um telefone.
+
+- **Não é compra e não gera cobrança.** O escritório avalia o caso e responde
+  pelo e-mail da sua conta ou pelo telefone informado, com a proposta.
+- Logo abaixo do formulário ficam **as suas solicitações**, com o estado de
+  cada uma: **Recebida**, **Em atendimento** ou **Encerrada**.
+- Você pode ter até **3 solicitações esperando resposta** ao mesmo tempo. Com
+  três abertas, aguarde o escritório responder a uma delas.
+- Não escreva senhas nem dados bancários na mensagem.
+
+## 12. Seus dados
 
 A política de privacidade está em **https://lexintegra.com.br/privacidade**.
 Para pedir uma cópia dos seus dados ou a exclusão deles, escreva para

@@ -9,11 +9,12 @@ painéis de terceiros) está em [`operacao.md`](../entrega/operacao.md) e nos
 > As imagens foram feitas num ambiente de teste, com empresas e pessoas
 > fictícias.
 
-O menu tem duas partes: o trabalho de rotina (**Distribuição, Andamento,
-Clientes, Advogados, Produtos, Estornos, Administradores**) e, sob **Quando
+O menu tem duas partes: o trabalho de rotina (**Distribuição, Atendimentos,
+Andamento, Clientes, Advogados, Produtos, Estornos, Administradores**) e, sob **Quando
 algo falha**, as telas de exceção (**Contestações, Pagamentos, Entregas,
 Reuniões**). Toda ação sobre contas e pagamentos fica registrada no log de
-auditoria, e também cada consulta à tela de **Andamento**.
+auditoria, e também cada consulta às telas de **Andamento** e de
+**Atendimentos**.
 
 ---
 
@@ -107,6 +108,27 @@ rotina de pedidos — mensagens de clientes não geram e-mail.
 administrador só passa a constar ali depois de abrir **Administradores** uma
 vez; até lá, as compras são confirmadas normalmente, mas o aviso não tem a
 quem ir.
+
+### Atendimentos: serviços fora do catálogo
+
+Em **Atendimentos** (`/admin/atendimentos`) chegam os pedidos de **defesa em
+processo, propositura de ação, realização de audiência e diligência
+administrativa** que os clientes fazem pela plataforma, em **Fale com o
+escritório** — o canal no lugar do WhatsApp. Cada cartão mostra o tipo de
+serviço, a data, o nome do cliente, o e-mail e o telefone (quando ele deixou)
+e a mensagem.
+
+- **A resposta ao cliente é por fora da plataforma**, pelo e-mail ou pelo
+  telefone do cartão. A tela só registra em que pé está: **Em atendimento**,
+  **Encerrar** e **Reabrir**. O cliente vê o estado na tela dele.
+- O filtro começa em **Não encerradas**. A tela mostra as 200 mais recentes.
+- **E-mail de aviso:** cada administrador ativo recebe um e-mail por
+  solicitação, com o tipo de serviço e o botão **Abrir as solicitações**. O
+  e-mail **não traz** o nome do cliente nem a mensagem; eles estão na
+  plataforma, depois do login.
+- Um cliente pode ter até **3** solicitações não encerradas. Encerrar as já
+  respondidas libera o cliente para pedir de novo.
+- Cada abertura da tela e cada mudança de estado ficam no log de auditoria.
 
 ### Andamento: o que cada advogado tem em mãos
 

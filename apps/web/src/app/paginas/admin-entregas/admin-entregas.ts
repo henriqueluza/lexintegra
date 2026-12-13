@@ -48,6 +48,7 @@ const ROTULO_DO_TIPO: Readonly<Record<string, string>> = {
   'aviso-eliminacao-titular': 'Aviso de eliminação de dados (LGPD)',
   'pedido-novo': 'Aviso de pedido novo',
   'documento-disponivel': 'Aviso de documento disponível',
+  'solicitacao-atendimento': 'Aviso de solicitação de atendimento',
 };
 
 /**

@@ -133,6 +133,7 @@ export class InventarioTitular {
       'pedidos',
       'pagamentos',
       'estornos',
+      'atendimentos',
       'outbox',
       'aceites',
       'auditoria',

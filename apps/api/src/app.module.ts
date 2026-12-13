@@ -2,6 +2,7 @@ import { FichasModule } from './fichas/fichas.module.js';
 import { Module } from '@nestjs/common';
 import { AdvogadosModule } from './advogados/advogados.module.js';
 import { AndamentoModule } from './andamento/andamento.module.js';
+import { AtendimentosModule } from './atendimentos/atendimentos.module.js';
 import { AlertasModule } from './alertas/alertas.module.js';
 import { AppCheckModule } from './app-check/app-check.module.js';
 import { AutenticacaoModule } from './autenticacao/autenticacao.module.js';
@@ -102,6 +103,8 @@ import { LgpdModule } from './lgpd/lgpd.module.js';
     AdministradoresModule,
     // Lote de novembro (ajuste 5): o andamento dos advogados, so leitura.
     AndamentoModule,
+    // Pedido do escritorio de 13/12/2026: o cliente pede defesa, acao, audiencia ou diligencia.
+    AtendimentosModule,
     ClientesModule,
     PedidosModule,
     EntregaveisModule,

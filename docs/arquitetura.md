@@ -1185,6 +1185,17 @@ Respostas do escritório de 04/12/2026: o administrador "só recebe e-mail de pe
 
 **Volume de e-mail.** A conta com os números do escritório está em `docs/entrega/operacao.md`, seção do Resend: o pior dia de hoje fica entre 41 e 57 e-mails, abaixo do teto de 100 e acima da metade dele no pico com dois administradores.
 
+### 7.3.2 Solicitação de atendimento (13/12/2026)
+
+Pedido do escritório: "uma forma do cliente nos chamar caso queira nos contratar para uma defesa de processo, propositura de um processo, realização de audiência e diligências administrativas, só não quero que seja por WhatsApp". Não é produto do catálogo nem compra: é uma **mensagem ao escritório**, que responde por fora, com proposta própria.
+
+- **Só o cliente autenticado envia** (`POST /api/atendimentos`, `@Perfis('cliente')`). Um formulário na home seria a primeira chamada à API de rota pública (regra inviolável 10) e um canal aberto a spam sem identidade. O uid e o e-mail saem do token; o nome, de `clientes/{uid}` quando existe. Tipo (quatro, em `shared/esquemas/atendimento`), mensagem de 20 a 4.000 caracteres e telefone opcional conferido por `shared/telefone`.
+- **Coleção raiz `solicitacoes-atendimento`**, id **determinístico** (regra inviolável 4): hash de cliente, tipo, mensagem e dia. O duplo clique cai no mesmo documento e não gera segundo aviso; o hash, e não `{uid}_…`, porque o id vai ao registro do outbox do **administrador**.
+- **Freio:** até 3 não encerradas por cliente (409 com `motivo: limite-de-abertos`, conferido **dentro** da transação) e 5 envios a cada 10 minutos por endereço (`@Limite`).
+- **Aviso `solicitacao-atendimento`**, um por solicitação e por administrador **ativo**, na mesma transação que cria a solicitação (regras invioláveis 2 e 3), pelo mesmo lote de `pedido-novo` (`registrarSeAusenteEmLote`). O registro guarda só o id e o tipo; o e-mail diz o tipo e leva a `/admin/atendimentos`, **sem** nome, contato nem mensagem. Sem administrador ativo, a solicitação nasce e o log avisa (`atendimento.sem-administrador`).
+- **Caixa do administrador** (`GET /api/admin/atendimentos`, até 200, e `POST …/{id}/estado`): estados `nova`, `em_atendimento` e `encerrada`, livres entre si — é caixa de entrada, não máquina de estados de entrega. A lista é **leitura auditada** (`atendimentos.consultados`), e a mudança de estado é auditada na mesma transação com o cliente como `alvo` (`atendimento.estado-alterado`). Não há edição da mensagem nem exclusão: a eliminação é a da LGPD (grupo `atendimentos`, guarda `contrato`, `lgpd/mapa.ts`).
+- **Sem serviço externo novo e sem índice novo**: a consulta do cliente é só por `clienteId` e a ordenação é feita na memória; a do administrador ordena por `criadoEm`.
+
 ### 7.4 Provisionamento de advogados
 
 Pelos itens 2.4.3 a 2.4.7, apenas o administrador global cria acessos de advogado. Com o ADR-07, em vez de senha inicial, o advogado recebe link de definição de senha. O administrador mantém a capacidade de editar, suspender, excluir e redefinir.

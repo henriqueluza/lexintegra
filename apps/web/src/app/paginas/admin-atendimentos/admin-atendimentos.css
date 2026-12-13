@@ -1,0 +1,143 @@
+/* Direcao B (Pauta) por heranca da shell autenticada. */
+.atendimentos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.atendimentos__titulo {
+  font-family: var(--fonte-display);
+  font-size: var(--t-t1);
+  font-weight: var(--peso-titulo);
+  line-height: var(--altura-titulo);
+  letter-spacing: var(--letra-titulo);
+}
+
+.atendimentos__carregando {
+  margin: 0;
+  color: var(--texto-3);
+  font-size: var(--t-menor);
+}
+
+/* ------------------------------ filtro ------------------------------------ */
+.filtro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.filtro__opcao {
+  padding: var(--s2) var(--s4);
+  border: 0;
+  border-radius: var(--aba-raio);
+  background: transparent;
+  color: var(--texto-3);
+  font-family: var(--fonte-interface);
+  font-size: var(--t-menor);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+.filtro__opcao:hover {
+  color: var(--texto);
+}
+
+.filtro__opcao[aria-pressed='true'] {
+  background: var(--aba-fundo-ativa);
+  color: var(--aba-cor-ativa);
+}
+
+/* ------------------------------ casos ------------------------------------- */
+.atendimentos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.caso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s5);
+  background: var(--superficie-elevada);
+  border: var(--borda-fina) solid var(--divisor);
+  border-radius: var(--raio-cartao);
+}
+
+.caso__cabecalho {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s3);
+}
+
+.caso__tipo {
+  font-weight: var(--peso-titulo);
+}
+
+.caso__data {
+  color: var(--texto-3);
+  font-size: var(--t-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.caso__cliente {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin: 0;
+  font-size: var(--t-menor);
+}
+
+.caso__nome {
+  font-weight: var(--peso-medio);
+}
+
+.caso__contato {
+  color: var(--acento);
+  overflow-wrap: anywhere;
+}
+
+.caso__mensagem {
+  margin: 0;
+  max-width: var(--medida-texto);
+  color: var(--texto-2);
+  font-size: var(--t-menor);
+  line-height: var(--altura-corpo);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.caso__mensagem--recolhida {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.caso__alternar {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acento);
+  font-family: var(--fonte-interface);
+  font-size: var(--t-menor);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+.caso__alternar:hover {
+  color: var(--acento-forte);
+  text-decoration: underline;
+}
+
+.caso__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}

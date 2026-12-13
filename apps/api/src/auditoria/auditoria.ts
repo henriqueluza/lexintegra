@@ -38,6 +38,13 @@ export const ACOES_AUDITADAS = [
    */
   'andamento.consultado',
   'pedido.consultado',
+  /*
+   * Solicitacao de atendimento (13/12/2026): a lista mostra o caso e o contato
+   * de todos os clientes, e a mudanca de estado e acao sobre o pedido de um
+   * titular, com ele como `alvo`.
+   */
+  'atendimentos.consultados',
+  'atendimento.estado-alterado',
 ] as const;
 
 export type AcaoAuditada = (typeof ACOES_AUDITADAS)[number];
