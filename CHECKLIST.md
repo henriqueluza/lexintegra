@@ -254,6 +254,30 @@ ajuste 13; só instrumenta, não muda comportamento)
     fora da contagem até a contestação fechar; (c) o e-mail de pedido novo
     vai a **todo** administrador ativo, inclusive convidado que ainda não
     definiu a senha.
+**Solicitação de atendimento** (pedido do escritório de 13/12/2026: defesa,
+propositura de ação, audiência e diligência pela plataforma, não por
+WhatsApp). Tela do cliente em `/painel/atendimento` ("Fale com o
+escritório"), caixa do administrador em `/admin/atendimentos` e e-mail
+`solicitacao-atendimento` a cada administrador ativo
+([arquitetura](docs/arquitetura.md), 7.3.2).
+
+- [ ] 👤 **Regravar as referências visuais dos painéis** depois de conferir a
+  diferença: os dois menus ganharam um item, então mudam as capturas das
+  telas de admin e de cliente com a barra lateral. Gerar as das duas telas
+  novas (`cliente-atendimento` e `admin-atendimentos`), que ainda não têm
+  referência.
+- [ ] 👤 **Depois do deploy:** enviar uma solicitação com uma conta de
+  cliente; cada administrador ativo recebe o e-mail com o tipo do serviço e o
+  botão **Abrir as solicitações**, sem nome nem mensagem, e
+  `solicitacao-atendimento` aparece `enviado` em `/admin/entregas`. Marcar
+  **Em atendimento** e conferir o estado na tela do cliente.
+- [ ] 🤝 **A confirmar com o escritório** (decisões tomadas sem resposta):
+  (a) só **cliente com login** pede, e a home não tem formulário — quem nunca
+  comprou faz o cadastro inicial e pede a senha pelo "esqueci a senha"; (b)
+  até **3** solicitações abertas por cliente; (c) a resposta é **por fora**
+  (e-mail ou telefone), sem conversa dentro da plataforma; (d) a mensagem é
+  guardada como **comunicação do contrato** (5 anos depois do último pedido),
+  como as observações; (e) **Reabrir** volta para "Em atendimento".
 - [ ] 🏢 **Bloco E (upload).** A conversão de PDF em DOCX vale para os
   arquivos do advogado, do cliente ou dos dois, e PDF escaneado converte?
   Aprovar o custo mensal de qualquer mudança no antivírus ou do serviço de

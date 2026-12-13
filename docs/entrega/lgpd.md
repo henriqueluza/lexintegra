@@ -263,6 +263,7 @@ eliminação). A coluna **Grupo** diz a guarda (seção 3).
 | `pedidos/…/reunioes` | pai | horário, `organizadorId`, link da sala, `UID` e `SEQUENCE` do convite | `contrato` | Idem |
 | `pagamentos` | `clienteId` | ids da cobrança e do checkout, valor, origem | `contrato` | Idem. O anômalo (órfão) não tem vínculo: seção 4 |
 | `estornos`, `contestacoes` | `clienteId` | motivo, valores, resultado | `contrato` | Idem |
+| `solicitacoes-atendimento` | `clienteId` | pedido de serviço fora do catálogo (desde 13/12/2026): tipo, **mensagem livre sobre o caso**, nome, e-mail e telefone para resposta | `contrato` | Idem |
 | `outbox` | `destinatarioUid` | tipo do evento e estado; **sem** endereço nem link (ADR-03) | `contrato` | Idem |
 | `aceites-de-termos` | `usuarioUid` | versão aceita e data | `contrato` | Idem |
 | `disponibilidades` | `reserva.pedidoId` | dado do **advogado**; a reserva aponta o pedido | `limpar_referencia` | Perde só a referência |

@@ -1,0 +1,30 @@
+:host {
+  display: inline-block;
+}
+
+.selo {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--t-micro);
+  font-weight: var(--peso-medio);
+  line-height: var(--altura-densa);
+  padding: var(--selo-preenchimento);
+  border-radius: var(--selo-raio);
+  border: var(--borda-fina) solid var(--selo-borda);
+  white-space: nowrap;
+}
+
+.selo--nova {
+  color: var(--selo-sol-cor);
+  background: var(--selo-sol-fundo);
+}
+
+.selo--em_atendimento {
+  color: var(--selo-ela-cor);
+  background: var(--selo-ela-fundo);
+}
+
+.selo--encerrada {
+  color: var(--selo-ent-cor);
+  background: var(--selo-ent-fundo);
+}

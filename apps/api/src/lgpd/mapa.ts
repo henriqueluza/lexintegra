@@ -78,6 +78,16 @@ export const MAPA_TITULAR = {
     campo: 'clienteId',
     guarda: 'contrato',
   },
+  /*
+   * Solicitacao de atendimento (13/12/2026): o pedido de defesa, acao,
+   * audiencia ou diligencia, com a mensagem do caso e o contato. E comunicacao
+   * do titular com o escritorio, com a guarda das observacoes.
+   */
+  atendimentos: {
+    colecao: 'solicitacoes-atendimento',
+    campo: 'clienteId',
+    guarda: 'contrato',
+  },
   preCadastros: {
     colecao: 'pre-cadastros',
     vinculo: 'email',

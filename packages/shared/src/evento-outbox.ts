@@ -46,6 +46,7 @@ export const TIPOS_EVENTO = [
   'aviso-eliminacao-titular',
   'pedido-novo',
   'documento-disponivel',
+  'solicitacao-atendimento',
 ] as const;
 
 export type TipoEvento = (typeof TIPOS_EVENTO)[number];
@@ -149,6 +150,15 @@ export type TipoEvento = (typeof TIPOS_EVENTO)[number];
  * MENSAGEM DO CLIENTE NAO E EVENTO, e a ausencia e decisao (resposta 4.5: "Nao
  * quero receber e-mail de conversa"). O advogado ve a mensagem nova pelo aviso
  * ativo do painel, que e leitura e nao passa pelo outbox.
+ */
+
+/*
+ * `solicitacao-atendimento` (pedido do escritorio de 13/12/2026) e o aviso ao
+ * ADMINISTRADOR de que um cliente pediu, pela plataforma, um servico fora do
+ * catalogo (defesa, propositura de acao, audiencia, diligencia). UM POR
+ * SOLICITACAO E POR ADMINISTRADOR ATIVO, como `pedido-novo`. O registro leva o
+ * id da solicitacao e o TIPO do servico, e nada do cliente nem da mensagem: o
+ * e-mail aponta para a plataforma, atras do login.
  */
 
 /*

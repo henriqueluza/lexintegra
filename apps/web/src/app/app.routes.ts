@@ -1,9 +1,6 @@
 import { Routes } from '@angular/router';
 import { catalogoRoutes } from './catalogo/catalogo.routes';
-import {
-  exigirAutenticacao,
-  exigirPerfil,
-} from './autenticacao/guardas';
+import { exigirAutenticacao, exigirPerfil } from './autenticacao/guardas';
 
 /**
  * Regra inviolavel 10: rota publica nao chama a API antes do pre-cadastro. E a
@@ -173,6 +170,18 @@ export const routes: Routes = [
           ),
         title: 'Ficha do pedido — LexIntegra',
       },
+      /*
+       * Servico fora do catalogo (13/12/2026): mensagem ao escritorio. Fica
+       * sob `painel` porque so cliente autenticado envia (regra 10).
+       */
+      {
+        path: 'atendimento',
+        loadComponent: () =>
+          import('./paginas/cliente-atendimento/cliente-atendimento').then(
+            (m) => m.ClienteAtendimento,
+          ),
+        title: 'Fale com o escritório — LexIntegra',
+      },
       /* O endereco da ficha por cliente, para quem o tinha salvo. */
       { path: 'anamnese', redirectTo: '', pathMatch: 'full' },
     ],
@@ -257,6 +266,14 @@ export const routes: Routes = [
             (m) => m.AdminDistribuicao,
           ),
         title: 'Distribuicao — LexIntegra',
+      },
+      {
+        path: 'atendimentos',
+        loadComponent: () =>
+          import('./paginas/admin-atendimentos/admin-atendimentos').then(
+            (m) => m.AdminAtendimentos,
+          ),
+        title: 'Atendimentos — LexIntegra',
       },
       {
         path: 'andamento',

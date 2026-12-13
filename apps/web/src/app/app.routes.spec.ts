@@ -194,9 +194,7 @@ describe('rotas', () => {
   it('a ficha fica sob o pedido, e os pedidos nao a exigem na porta', () => {
     const cliente = routes.find((r) => r.path === 'painel');
 
-    expect(
-      cliente?.children?.some((f) => f.path === 'ficha'),
-    ).toBe(true);
+    expect(cliente?.children?.some((f) => f.path === 'ficha')).toBe(true);
     expect(
       cliente?.children?.find((f) => f.path === 'anamnese')?.redirectTo,
     ).toBe('');
@@ -236,6 +234,8 @@ describe('rotas', () => {
     'pagamentos',
     /* B2, decisoes.md 5.5: convidar e remover administradores. */
     'administradores',
+    /* Servico fora do catalogo (13/12/2026). */
+    'atendimentos',
   ])('registra a tela administrativa %s sob admin', (caminho) => {
     const admin = routes.find((r) => r.path === 'admin');
 

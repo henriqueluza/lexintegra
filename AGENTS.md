@@ -174,6 +174,18 @@ menu, `POST /api/anamnese` e `GET .../anamnese` do advogado saíram; a ficha por
 cliente (`definitiva-v1`) não é mais escrita e aparece, marcada, nos pedidos
 sem ficha própria. Grupo `fichas` no mapa LGPD.
 
+**Solicitação de atendimento** (pedido do escritório de 13/12/2026, arquitetura
+7.3.2): o cliente pede **defesa, propositura de ação, audiência ou diligência
+administrativa** pela plataforma, e não por WhatsApp. Não é produto nem compra:
+`POST /api/atendimentos` (só cliente; uid e e-mail do token), coleção
+`solicitacoes-atendimento` com **id por hash** (cliente, tipo, mensagem, dia),
+até 3 abertas por cliente (409 `limite-de-abertos`, na transação) e evento
+**`solicitacao-atendimento`** a cada administrador ativo, na mesma transação,
+só com id e tipo. O administrador lê em `/admin/atendimentos` (leitura
+auditada) e só muda o estado; a resposta ao cliente é por e-mail ou telefone,
+fora da plataforma. Grupo `atendimentos` no mapa LGPD. A home **não** tem
+formulário (regra 10).
+
 **Documentação completa:** o índice é [`docs/README.md`](docs/README.md)
 (caminho principal, arquitetura em uma página, todos os documentos). Entrega em
 `docs/entrega/` (operação com os modos e como desligar cada um, credenciais,
@@ -238,12 +250,14 @@ apps/web/          Angular 22, pré-renderização estática das rotas públicas
   src/app/paginas/checkout/ rota publica: QR do PIX, redirecionamento do cartao, polling
   src/app/paginas/cliente-pedidos/ um cartao por pedido; a reuniao e o cancelamento vivem dentro dele
   src/app/paginas/cliente-ficha/ ficha do pedido: parte fixa de shared/anamnese mais as perguntas do servico
+  src/app/paginas/cliente-atendimento/ "Fale com o escritorio": pedido de servico fora do catalogo
   src/app/paginas/admin-estornos/ estornos pendentes de devolucao manual
   src/app/paginas/advogado-demandas/ so o que foi distribuido
   src/app/paginas/advogado-disponibilidade/ grade semanal (ADR-06)
   src/app/paginas/advogado-agenda/ o que os clientes marcaram, so o futuro
   src/app/paginas/admin-distribuicao/ caixa de entrada e atribuicao
   src/app/paginas/admin-andamento/ o trabalho dos advogados, so leitura; filtros no navegador
+  src/app/paginas/admin-atendimentos/ solicitacoes de atendimento; so muda o estado
   src/app/paginas/admin-clientes/ busca e filtro (item 2.5.8)
   src/app/paginas/admin-entregas/ painel do outbox: o que falhou e o reenvio
   src/app/paginas/admin-reunioes/ reunioes sem sala; o reenvio passa pelo outbox
@@ -267,6 +281,7 @@ apps/api/          NestJS 12 (ESM-only), prefixo global /api
   src/administradores/ terceiro escritor de claim (regra 17, B2), só `admin`
   src/auditoria/    log de auditoria das ações administrativas (B2), append-only
   src/andamento/    o admin lê o andamento dos advogados; só GET, com leitura auditada
+  src/atendimentos/ solicitacao de servico fora do catalogo; aviso ao admin pelo outbox
   src/estornos/     estorno do admin, manual ou integral via outbox
   src/fichas/       ficha por pedido; corrigivel ate a atribuicao, depois so leitura
   src/entregaveis/  máquina de estados do ADR-11 e a trilha de transições

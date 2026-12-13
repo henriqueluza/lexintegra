@@ -1,0 +1,135 @@
+<section class="atendimento">
+  <div>
+    <h1 class="atendimento__titulo">Fale com o escritório</h1>
+    <p class="pagina-descricao">
+      Precisa de um serviço que não está no catálogo: defesa em processo,
+      propositura de ação, realização de audiência ou diligência administrativa?
+      Conte o caso aqui. O escritório avalia e responde pelo e-mail da sua conta
+      ou pelo telefone que você informar. Enviar não é comprar e não gera
+      cobrança.
+    </p>
+  </div>
+
+  <form
+    class="atendimento__formulario"
+    [formGroup]="formulario"
+    (ngSubmit)="enviar()"
+    novalidate
+  >
+    <app-grupo-opcoes
+      rotulo="Que tipo de serviço você precisa?"
+      formControlName="tipo"
+      [opcoes]="opcoes"
+      [obrigatorio]="true"
+      [erro]="erroDe('tipo')"
+    />
+
+    <div class="atendimento__mensagem">
+      <app-campo
+        rotulo="Conte o que aconteceu e o que você precisa"
+        formControlName="mensagem"
+        [multilinha]="true"
+        [linhas]="6"
+        [obrigatorio]="true"
+        [dica]="'Mínimo de ' + minimo + ' caracteres. Não envie senhas.'"
+        [erro]="erroDe('mensagem')"
+      />
+      <p
+        class="atendimento__contador"
+        [class.atendimento__contador--estourou]="digitados() > maximo"
+        aria-hidden="true"
+      >
+        {{ digitados() }} / {{ maximo }}
+      </p>
+    </div>
+
+    <app-campo
+      rotulo="Telefone para contato (opcional)"
+      formControlName="telefone"
+      tipo="tel"
+      mascara="telefone"
+      marcador="(11) 99999-9999"
+      dica="Se preferir, respondemos só pelo e-mail da conta."
+      [erro]="erroDe('telefone')"
+    />
+
+    @if (falha(); as mensagem) {
+    <app-mensagem-erro variante="bloco">{{ mensagem }}</app-mensagem-erro>
+    } @if (enviado()) {
+    <p class="atendimento__confirmacao" role="status">
+      Solicitação enviada. O escritório vai avaliar o caso e responder pelo
+      e-mail da sua conta ou pelo telefone informado.
+    </p>
+    }
+
+    <div class="atendimento__rodape">
+      <app-botao
+        variante="primario"
+        tipo="submit"
+        [carregando]="enviando()"
+        [desabilitado]="enviando()"
+      >
+        Enviar solicitação
+      </app-botao>
+    </div>
+  </form>
+
+  <section class="atendimento__lista" aria-labelledby="titulo-solicitacoes">
+    <div class="atendimento__lista-topo">
+      <h2 class="atendimento__subtitulo" id="titulo-solicitacoes">
+        Suas solicitações
+      </h2>
+      @if (!carregando() && !falhaDaLista()) {
+      <p class="atendimento__abertas">
+        {{ abertas() }} de {{ maximoAbertas }} em andamento
+      </p>
+      }
+    </div>
+
+    @if (falhaDaLista()) {
+    <app-mensagem-erro variante="bloco">
+      Não foi possível carregar suas solicitações. Recarregue a página.
+    </app-mensagem-erro>
+    } @else if (carregando()) {
+    <p class="atendimento__carregando" role="status">Carregando…</p>
+    } @else if (solicitacoes().length === 0) {
+    <app-estado-vazio
+      icone="mensagem"
+      titulo="Nenhuma solicitação ainda"
+      mensagem="Quando você enviar um pedido, ele aparece aqui com o andamento."
+    />
+    } @else {
+    <ul class="atendimento__itens">
+      @for (item of solicitacoes(); track item.id) {
+      <li class="solicitacao">
+        <div class="solicitacao__cabecalho">
+          <span class="solicitacao__tipo">{{ rotuloDoTipo(item.tipo) }}</span>
+          <app-selo-atendimento [estado]="item.estado" />
+          <time class="solicitacao__data" [attr.datetime]="item.criadoEm"
+            >{{ data(item) }}</time
+          >
+        </div>
+        <p
+          class="solicitacao__mensagem"
+          [class.solicitacao__mensagem--recolhida]="
+            longa(item) && !aberta(item.id)
+          "
+        >
+          {{ item.mensagem }}
+        </p>
+        @if (longa(item)) {
+        <button
+          type="button"
+          class="solicitacao__alternar"
+          [attr.aria-expanded]="aberta(item.id)"
+          (click)="alternar(item.id)"
+        >
+          {{ aberta(item.id) ? 'Mostrar menos' : 'Ler tudo' }}
+        </button>
+        }
+      </li>
+      }
+    </ul>
+    }
+  </section>
+</section>

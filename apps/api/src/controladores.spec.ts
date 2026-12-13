@@ -14,6 +14,11 @@ import type { Perfil } from 'shared';
 import { AdvogadosController } from './advogados/advogados.controller.js';
 import { AndamentoController } from './andamento/andamento.controller.js';
 import {
+  AtendimentosAdminController,
+  AtendimentosClienteController,
+} from './atendimentos/atendimentos.controller.js';
+import type { AtendimentosService } from './atendimentos/atendimentos.service.js';
+import {
   FichasAdminController,
   FichasAdvogadoController,
   FichasClienteController,
@@ -138,6 +143,7 @@ describe('anotacoes de seguranca dos controladores', () => {
     ['pagamentos problematicos (B2)', PagamentosAdminController],
     ['administradores (B2)', AdministradoresController],
     ['andamento dos advogados (lote de novembro)', AndamentoController],
+    ['solicitacoes de atendimento (13/12/2026)', AtendimentosAdminController],
   ])(
     'a superficie administrativa de %s exige admin, na classe',
     (_nome, classe) => {
@@ -1865,5 +1871,108 @@ describe('OutboxAdminController', () => {
     await controlador.reenviar('id-1', ADMIN);
 
     expect(chamadas).toEqual(['reenviar id-1 por uid-admin']);
+  });
+});
+
+/**
+ * A solicitacao de atendimento (pedido do escritorio de 13/12/2026): o cliente
+ * envia e le as proprias, o administrador le todas e muda o estado. Nenhuma
+ * das duas superficies edita a mensagem nem apaga — a eliminacao e a da LGPD.
+ */
+describe('Atendimentos*Controller', () => {
+  it.each([
+    [AtendimentosClienteController, 'cliente'],
+    [AtendimentosAdminController, 'admin'],
+  ] as const)('%p exige o perfil na classe', (controlador, perfil) => {
+    expect(reflector.get<readonly Perfil[]>(CHAVE_PERFIS, controlador)).toEqual(
+      [perfil],
+    );
+  });
+
+  it.each([
+    ['cliente.listar', AtendimentosClienteController.prototype.listar],
+    ['cliente.solicitar', AtendimentosClienteController.prototype.solicitar],
+    ['admin.listar', AtendimentosAdminController.prototype.listar],
+    ['admin.mudarEstado', AtendimentosAdminController.prototype.mudarEstado],
+  ])('%s NAO e publico nem tarefa interna', (_nome, metodo) => {
+    expect(reflector.get(CHAVE_PUBLICO, metodo)).toBeUndefined();
+    expect(reflector.get(CHAVE_TAREFA_INTERNA, metodo)).toBeUndefined();
+  });
+
+  it('as rotas sao so as quatro, sem edicao nem exclusao', () => {
+    const metodosDe = (classe: { prototype: object }): string[] =>
+      Object.getOwnPropertyNames(classe.prototype)
+        .filter((nome) => nome !== 'constructor')
+        .sort();
+
+    expect(metodosDe(AtendimentosClienteController)).toEqual([
+      'listar',
+      'solicitar',
+    ]);
+    expect(metodosDe(AtendimentosAdminController)).toEqual([
+      'listar',
+      'mudarEstado',
+    ]);
+    for (const metodo of [
+      AtendimentosClienteController.prototype.listar,
+      AtendimentosAdminController.prototype.listar,
+    ]) {
+      expect(Reflect.getMetadata(METHOD_METADATA, metodo)).toBe(
+        RequestMethod.GET,
+      );
+    }
+  });
+
+  /** Cada envio vira e-mail para cada administrador: a rota tem limite proprio. */
+  it('o envio do cliente tem limite apertado', () => {
+    expect(
+      reflector.get(
+        CHAVE_LIMITE,
+        AtendimentosClienteController.prototype.solicitar,
+      ),
+    ).toEqual({ janelaMs: 10 * 60_000, maximo: 5 });
+  });
+
+  it('o uid e o e-mail saem do token, e o administrador tambem', async () => {
+    const chamadas: unknown[][] = [];
+    const servico = {
+      doCliente: (...args: unknown[]) => {
+        chamadas.push(['doCliente', ...args]);
+        return Promise.resolve([]);
+      },
+      solicitar: (...args: unknown[]) => {
+        chamadas.push(['solicitar', ...args]);
+        return Promise.resolve({});
+      },
+      todas: (...args: unknown[]) => {
+        chamadas.push(['todas', ...args]);
+        return Promise.resolve([]);
+      },
+      mudarEstado: (...args: unknown[]) => {
+        chamadas.push(['mudarEstado', ...args]);
+        return Promise.resolve({});
+      },
+    } as unknown as AtendimentosService;
+    const corpo = {
+      tipo: 'audiencia' as const,
+      mensagem: 'x'.repeat(30),
+      telefone: null,
+    };
+
+    await new AtendimentosClienteController(servico).listar(CLIENTE);
+    await new AtendimentosClienteController(servico).solicitar(corpo, CLIENTE);
+    await new AtendimentosAdminController(servico).listar(ADMIN);
+    await new AtendimentosAdminController(servico).mudarEstado(
+      'a1',
+      { estado: 'encerrada' },
+      ADMIN,
+    );
+
+    expect(chamadas).toEqual([
+      ['doCliente', CLIENTE.uid],
+      ['solicitar', { uid: CLIENTE.uid, email: CLIENTE.email }, corpo],
+      ['todas', ADMIN.uid],
+      ['mudarEstado', 'a1', 'encerrada', ADMIN.uid],
+    ]);
   });
 });
