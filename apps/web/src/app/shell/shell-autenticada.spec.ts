@@ -94,10 +94,15 @@ describe('ShellAutenticada: aviso ativo do advogado', () => {
 
   it('mostra o numero no item Demandas, com a frase para o leitor de tela', () => {
     avisos.total.set(2);
-    const { fixture } = montar({ nome: 'Ana', email: 'ana@x.test' }, 'advogado');
+    const { fixture } = montar(
+      { nome: 'Ana', email: 'ana@x.test' },
+      'advogado',
+    );
 
     const item = (
-      [...fixture.nativeElement.querySelectorAll('.shell__link')] as HTMLElement[]
+      [
+        ...fixture.nativeElement.querySelectorAll('.shell__link'),
+      ] as HTMLElement[]
     ).find((link) => link.textContent?.includes('Demandas'));
 
     expect(item?.querySelector('.shell__avisos')?.textContent?.trim()).toBe(
@@ -107,12 +112,18 @@ describe('ShellAutenticada: aviso ativo do advogado', () => {
   });
 
   it('sem mensagem nova, nao ha numero', () => {
-    const { fixture } = montar({ nome: 'Ana', email: 'ana@x.test' }, 'advogado');
+    const { fixture } = montar(
+      { nome: 'Ana', email: 'ana@x.test' },
+      'advogado',
+    );
     expect(fixture.nativeElement.querySelector('.shell__avisos')).toBeNull();
   });
 
   it('desliga a consulta quando a shell sai de cena', () => {
-    const { fixture } = montar({ nome: 'Ana', email: 'ana@x.test' }, 'advogado');
+    const { fixture } = montar(
+      { nome: 'Ana', email: 'ana@x.test' },
+      'advogado',
+    );
     fixture.destroy();
     expect(avisos.paradas).toBe(1);
   });
@@ -169,7 +180,7 @@ describe('navegacao da shell', () => {
    * administrativas, sem menu o administrador so chegaria as demais digitando a
    * URL.
    */
-  it('oferece as onze secoes administrativas ao admin', () => {
+  it('oferece as doze secoes administrativas ao admin', () => {
     const { fixture } = montar(
       { nome: 'Marcos', email: 'admin@x.test' },
       'admin',
@@ -180,6 +191,8 @@ describe('navegacao da shell', () => {
 
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       'Distribuição',
+      /* Servico fora do catalogo (13/12/2026). */
+      'Atendimentos',
       /* Lote de novembro, ajuste 5. */
       'Andamento',
       'Clientes',
@@ -236,6 +249,8 @@ describe('navegacao da shell', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/painel',
       '/servicos',
+      /* Servico fora do catalogo (13/12/2026). */
+      '/painel/atendimento',
     ]);
     expect(links.map((link) => link.textContent).join(' ')).not.toMatch(
       /reuni|agend/i,
@@ -277,6 +292,7 @@ describe('navegacao da shell', () => {
 
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/admin/distribuicao',
+      '/admin/atendimentos',
       '/admin/andamento',
       '/admin/clientes',
       '/admin/advogados',

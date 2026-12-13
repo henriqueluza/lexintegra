@@ -71,8 +71,8 @@ export class ShellAutenticada {
    * agendamento. A reuniao continua dentro do cartao do pedido — o criterio de
    * aceite da Etapa 9 proibe uma tela de agendamento solta, e
    * `app.routes.spec.ts` continua falhando se alguem a criar. O que o menu
-   * oferece sao as tres coisas que o cliente ja podia fazer por link: ver os
-   * pedidos, contratar outro servico e rever a ficha inicial.
+   * oferece: ver os pedidos, contratar outro servico do catalogo e escrever ao
+   * escritorio por um servico fora dele (a ficha saiu do menu no Bloco B).
    *
    * ISTO NAO E CONTROLE DE ACESSO. Esconder link nao protege rota; quem protege
    * sao os guards de `canMatch` e, de verdade, o `@Perfis` da API.
@@ -83,6 +83,12 @@ export class ShellAutenticada {
     if (perfil === 'admin') {
       return [
         { rota: '/admin/distribuicao', rotulo: 'Distribuição', icone: 'rota' },
+        /* Pedido do escritorio de 13/12/2026: servico fora do catalogo. */
+        {
+          rota: '/admin/atendimentos',
+          rotulo: 'Atendimentos',
+          icone: 'mensagem',
+        },
         /* Lote de novembro, ajuste 5: o que os advogados tem em maos. */
         { rota: '/admin/andamento', rotulo: 'Andamento', icone: 'relogio' },
         { rota: '/admin/clientes', rotulo: 'Clientes', icone: 'usuarios' },
@@ -144,6 +150,15 @@ export class ShellAutenticada {
          * caminho ate ela e o cartao do pedido.
          */
         { rota: '/servicos', rotulo: 'Contratar serviço', icone: 'grade' },
+        /*
+         * Servico fora do catalogo (13/12/2026): uma mensagem ao escritorio,
+         * que responde por e-mail ou telefone. Nao e agendamento nem compra.
+         */
+        {
+          rota: '/painel/atendimento',
+          rotulo: 'Fale com o escritório',
+          icone: 'mensagem',
+        },
       ];
     }
 
