@@ -37,6 +37,7 @@ const CAMPOS_OPCIONAIS = [
   'solicitacao',
   'compra',
   'documento',
+  'atendimento',
 ] as const satisfies readonly (keyof NovoEvento)[];
 
 function camposDoEvento(evento: NovoEvento): Record<string, unknown> {

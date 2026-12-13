@@ -1,5 +1,5 @@
 import type { Timestamp } from 'firebase-admin/firestore';
-import type { EstadoEntrega, TipoEvento } from 'shared';
+import type { EstadoEntrega, TipoDeAtendimento, TipoEvento } from 'shared';
 import type { OrigemDaCobranca } from '../pagamentos/gateway/gateway.js';
 
 /*
@@ -91,6 +91,18 @@ export interface DocumentoDoEvento {
   readonly servico: string;
 }
 
+/**
+ * A solicitacao de atendimento no aviso de `solicitacao-atendimento` (pedido do
+ * escritorio de 13/12/2026). O id da solicitacao — que e a chave, junto do
+ * administrador — e o TIPO do servico pedido. Nunca a mensagem, o nome ou o
+ * contato do cliente: o aviso vai a uma caixa de e-mail que ninguem audita, e o
+ * resto fica na plataforma, atras do login.
+ */
+export interface AtendimentoDoEvento {
+  readonly atendimentoId: string;
+  readonly tipo: TipoDeAtendimento;
+}
+
 export interface NovoEvento {
   readonly tipo: TipoEvento;
   readonly destinatarioUid: string;
@@ -127,6 +139,8 @@ export interface NovoEvento {
   readonly compra?: CompraDoEvento;
   /** So em `documento-disponivel`. */
   readonly documento?: DocumentoDoEvento;
+  /** So em `solicitacao-atendimento`. */
+  readonly atendimento?: AtendimentoDoEvento;
 }
 
 export interface RegistroOutbox {
@@ -139,6 +153,7 @@ export interface RegistroOutbox {
   readonly solicitacao?: string;
   readonly compra?: CompraDoEvento;
   readonly documento?: DocumentoDoEvento;
+  readonly atendimento?: AtendimentoDoEvento;
   readonly estado: EstadoEntrega;
   readonly criadoEm: Timestamp;
   /** Quantas vezes o registro foi REIVINDICADO. Ver `OutboxService.reivindicar`. */
@@ -284,6 +299,7 @@ const COM_CHAVE_COMPOSTA = [
   'convite-administrador',
   'pedido-novo',
   'documento-disponivel',
+  'solicitacao-atendimento',
 ] as const;
 
 function temChaveComposta(
@@ -378,6 +394,13 @@ function chaveSimples(evento: NovoEvento): string | null {
   if (evento.documento !== undefined) {
     const { pedidoId, entregavelId, versao } = evento.documento;
     return `${pedidoId}_${entregavelId}_v${String(versao)}`;
+  }
+  /*
+   * UM AVISO POR SOLICITACAO E POR ADMINISTRADOR: sem o destinatario, o aviso
+   * do segundo administrador cairia no documento do primeiro e nunca sairia.
+   */
+  if (evento.atendimento !== undefined) {
+    return `${evento.atendimento.atendimentoId}_${evento.destinatarioUid}`;
   }
   if (evento.versao !== undefined) {
     return `${evento.destinatarioUid}_v${String(evento.versao)}`;

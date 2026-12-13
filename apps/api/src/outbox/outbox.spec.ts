@@ -190,6 +190,39 @@ describe('idDoEvento', () => {
     });
   });
 
+  /** Pedido do escritorio de 13/12/2026: um aviso por solicitacao e por administrador. */
+  describe('aviso de solicitacao de atendimento', () => {
+    const evento = {
+      tipo: 'solicitacao-atendimento' as const,
+      destinatarioUid: 'uid-admin-1',
+      atendimento: {
+        atendimentoId: 'a1b2c3',
+        tipo: 'defesa-processo' as const,
+      },
+    };
+
+    it('tem a solicitacao e o administrador como chave', () => {
+      expect(idDoEvento(evento.tipo, chaveDoEvento(evento))).toBe(
+        'solicitacao-atendimento_a1b2c3_uid-admin-1',
+      );
+      expect(
+        chaveDoEvento({ ...evento, destinatarioUid: 'uid-admin-2' }),
+      ).not.toBe(chaveDoEvento(evento));
+      expect(
+        chaveDoEvento({
+          ...evento,
+          atendimento: { ...evento.atendimento, atendimentoId: 'outra' },
+        }),
+      ).not.toBe(chaveDoEvento(evento));
+    });
+
+    it('nao depende do instante', () => {
+      expect(idDoEvento(evento.tipo, chaveDoEvento(evento), 0)).toBe(
+        idDoEvento(evento.tipo, chaveDoEvento(evento), 10 ** 12),
+      );
+    });
+  });
+
   /* ---------------------------------------------------------------------- */
   /* Os tres da Etapa 10                                                      */
   /* ---------------------------------------------------------------------- */
@@ -711,6 +744,40 @@ describe('DespachanteOutbox', () => {
     it('o documento disponivel sem referencia falha', async () => {
       const { despachante, transporte } = montarCenario({
         registro: { ...REGISTRO, tipo: 'documento-disponivel' },
+      });
+
+      await expect(despachante.despachar('evento')).resolves.toBe('falhou');
+      expect(transporte.enviadas).toHaveLength(0);
+    });
+  });
+
+  describe('aviso de solicitacao de atendimento', () => {
+    it('diz o tipo do servico e aponta a tela, sem dado do cliente', async () => {
+      const { despachante, transporte } = montarCenario({
+        registro: {
+          ...REGISTRO,
+          tipo: 'solicitacao-atendimento',
+          destinatarioUid: 'uid-admin',
+          atendimento: { atendimentoId: 'a1b2c3', tipo: 'audiencia' },
+        },
+      });
+
+      await expect(despachante.despachar('evento')).resolves.toBe('entregue');
+
+      const enviada = transporte.enviadas[0];
+      expect(enviada.assunto).toBe(
+        'Nova solicitação de atendimento: Realização de audiência',
+      );
+      expect(enviada.corpoTexto).toContain(
+        `${urlDaAplicacao()}/admin/atendimentos`,
+      );
+      expect(enviada.acao?.url).toBe(`${urlDaAplicacao()}/admin/atendimentos`);
+      expect(enviada.corpoTexto).not.toContain('a1b2c3');
+    });
+
+    it('sem referencia falha, e nao manda texto vazio', async () => {
+      const { despachante, transporte } = montarCenario({
+        registro: { ...REGISTRO, tipo: 'solicitacao-atendimento' },
       });
 
       await expect(despachante.despachar('evento')).resolves.toBe('falhou');

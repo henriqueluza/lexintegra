@@ -1,3 +1,4 @@
+import { ROTULO_DO_ATENDIMENTO, type TipoDeAtendimento } from 'shared';
 import type { EmailRedigido } from './email-transport.js';
 
 /**
@@ -78,5 +79,35 @@ export function mensagemDeDocumentoDisponivel(
       `${url}\n\n` +
       'Por segurança, o documento não vai anexado a este e-mail. Na mesma tela ' +
       'você confirma a entrega ou, se o serviço permitir, pede uma revisão.',
+  };
+}
+
+export interface AtendimentoDoAviso {
+  readonly tipo: TipoDeAtendimento;
+}
+
+/**
+ * O aviso ao ADMINISTRADOR de que um cliente pediu atendimento fora do
+ * catalogo (pedido do escritorio de 13/12/2026). So o TIPO do servico: nem o
+ * nome do cliente, nem o contato, nem a mensagem — que pode trazer detalhe do
+ * caso. Quem responde abre a plataforma, que pede login.
+ */
+export function mensagemDeSolicitacaoDeAtendimento(
+  atendimento: AtendimentoDoAviso,
+  base: string,
+): TextoDeAviso {
+  const url = `${base}/admin/atendimentos`;
+  const servico = ROTULO_DO_ATENDIMENTO[atendimento.tipo];
+
+  return {
+    assunto: `Nova solicitação de atendimento: ${servico}`,
+    acao: { rotulo: 'Abrir as solicitações', url },
+    corpoTexto:
+      'Um cliente pediu atendimento pela LexIntegra para um serviço fora do ' +
+      `catálogo: ${servico}.\n\n` +
+      'A mensagem e o contato para resposta estão na plataforma:\n\n' +
+      `${url}\n\n` +
+      'Este e-mail não traz dados do cliente nem o texto da mensagem. Eles ' +
+      'estão na plataforma, depois do login.',
   };
 }

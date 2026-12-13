@@ -436,7 +436,10 @@ export class DespachanteOutbox {
       };
     }
 
-    /* Os dois avisos do Bloco C (04/12/2026): ver `aviso-no-despachante.ts`. */
+    /*
+     * Os dois avisos do Bloco C (04/12/2026) e o da solicitacao de atendimento
+     * (13/12/2026): ver `aviso-no-despachante.ts`.
+     */
     if (ehAviso(registro.tipo)) {
       return { para, ...mensagemDoAviso({ ...registro, tipo: registro.tipo }) };
     }
