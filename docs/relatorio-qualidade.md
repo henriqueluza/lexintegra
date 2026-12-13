@@ -1,6 +1,6 @@
 # Relatorio de qualidade
 
-Gerado por `pnpm relatorio:qualidade` em 2026-12-04.
+Gerado por `pnpm relatorio:qualidade` em 2026-12-13.
 
 Este relatorio LE o que as ferramentas ja produziram; ele nao reprova nada. Quem
 reprova e o limiar de cada uma, no lugar dela — cobertura no `jest.config.mjs`,
@@ -10,10 +10,10 @@ mutacao no `stryker.config.mjs`, complexidade e fronteiras no `pnpm lint`.
 
 | Pacote | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|
-| API (NestJS) | 92.76% | 83.94% | 91.54% | 93.96% |
-| Web (Angular) | 96.34% | 88.53% | 93.91% | 97.33% |
+| API (NestJS) | 92.81% | 83.8% | 91.75% | 94.05% |
+| Web (Angular) | 96.34% | 88.16% | 93.96% | 97.33% |
 | Scanner (ClamAV) | 100% | 92.85% | 100% | 100% |
-| shared | 97.84% | 97.26% | 99.54% | 97.86% |
+| shared | 97.87% | 97.29% | 99.54% | 97.89% |
 
 Rode `pnpm test:coverage` para atualizar.
 
@@ -25,14 +25,14 @@ reunioes entra quando a Etapa 10 existir.
 
 | Alvo | Escore | Mortos | Sobreviventes | Limiar de quebra |
 |---|---|---|---|---|
-| shared | 97.51% | 469 | 12 | 96 |
-| API | 87.28% | 583 | 85 | 86 |
+| shared | nao medido | — | — | 96 |
+| API | nao medido | — | — | 86 |
 
 Rode `pnpm mutacao` para atualizar.
 
 ## Complexidade ciclomatica
 
-Funcoes analisadas: **9126**. Limite do lint: **10**.
+Funcoes analisadas: **9357**. Limite do lint: **10**.
 
 | Complexidade | Funcao | Arquivo |
 |---|---|---|
@@ -49,7 +49,7 @@ Funcoes analisadas: **9126**. Limite do lint: **10**.
 
 ## Dependencias
 
-- Modulos no grafo: **806**
-- Dependencias: **3619**
+- Modulos no grafo: **822**
+- Dependencias: **3718**
 - Ciclos: **0**
 - Violacoes de fronteira: **0** erro(s), 0 aviso(s)

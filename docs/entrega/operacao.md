@@ -324,6 +324,7 @@ assim:
 | `documento-disponivel` | até 10 | estimativa: 20 pedidos, cerca de 2 versões cada, entregues em duas semanas, com pico |
 | Convites e cancelamentos de reunião | 6 a 12 | 2 por reunião marcada, mais 2 por remarcação ou cancelamento |
 | Senha (redefinição, advogado, administrador) | até 5 | eventual |
+| `solicitacao-atendimento` (desde 13/12/2026) | não medido | 1 por solicitação × administradores ativos; o cliente tem no máximo 3 abertas e a rota aceita 5 envios a cada 10 minutos por endereço |
 | **Total** | **41 a 57** | abaixo de 100, e **acima da metade do teto** no pico com dois administradores |
 
 Cada administrador a mais soma até 10 e-mails no pior dia. Se o uso diário
