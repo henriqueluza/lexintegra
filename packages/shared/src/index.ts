@@ -19,6 +19,7 @@ export * from './esquemas/administrador.js';
 export * from './esquemas/anamnese.js';
 export * from './esquemas/andamento.js';
 export * from './esquemas/anexo.js';
+export * from './esquemas/atendimento.js';
 export * from './esquemas/checkout.js';
 export * from './esquemas/cliente.js';
 export * from './esquemas/contestacao.js';
