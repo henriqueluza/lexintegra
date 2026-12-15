@@ -106,17 +106,28 @@ outro.
 Você também pode pedir a senha antes de comprar, se já fez o cadastro inicial:
 o mesmo caminho de recuperação serve.
 
-## 5. A ficha inicial
+## 5. A ficha de cada pedido
 
-No primeiro acesso depois da primeira compra, a plataforma pede a **ficha
-inicial**: informações da **empresa** (cadastro, operação, faturamento,
-passivo trabalhista, autuações e reclamações). Ela é preenchida **uma vez só**,
-vale para todos os pedidos e é lida apenas pelo advogado do pedido e pela
-administração. Não pede dado pessoal sensível.
+Cada pedido tem a sua **ficha**, aberta pelo cartão do pedido em **Meus
+pedidos**. Enquanto ela não foi enviada, o cartão mostra **Falta a ficha deste
+serviço** e o link **Preencher a ficha deste serviço**.
 
-![Ficha inicial](imagens/cliente-10-ficha-inicial.png)
+A ficha tem duas partes:
 
-Clique em **Enviar ficha** no fim. Depois disso, a sua área abre normalmente.
+- **Perguntas deste serviço**, que mudam conforme o que você comprou;
+- os **dez blocos sobre a empresa** (cadastro, operação, faturamento, passivo
+  trabalhista, autuações e reclamações), iguais para todos os serviços. Eles já
+  vêm preenchidos com as suas últimas respostas: confira e corrija o que mudou.
+
+As respostas são lidas apenas pelo advogado do pedido e pela administração. A
+ficha não pede dado pessoal sensível.
+
+![Ficha do pedido](imagens/cliente-10-ficha-inicial.png)
+
+Clique em **Enviar ficha** no fim. Depois de enviada, o cartão mostra **Ver ou
+corrigir a ficha**: você vê o que respondeu e pode clicar em **Corrigir
+respostas**. **A correção vale até o pedido ser encaminhado ao advogado.**
+Depois disso, a ficha fica disponível só para consulta (**Ver ficha**).
 
 ## 6. Meus pedidos
 
@@ -135,7 +146,8 @@ documentos) fica **dentro do cartão dele**.
 No cartão, clique em **Observações e arquivos**.
 
 - **Nova observação:** escreva e clique em **Enviar observação**. O escritório
-  vê e pode responder.
+  vê e pode responder. O advogado é avisado dentro da plataforma; observações
+  não geram e-mail.
 - **Arquivos de apoio:** clique em **Escolher arquivos**, selecione e clique
   em **Anexar ao pedido**. Limites:
   - **JPG ou PDF**;
@@ -210,7 +222,10 @@ saldo, e você recebe um e-mail convidando a marcar outro horário.
 ## 9. Receber o documento, pedir revisão e confirmar
 
 Quando o advogado envia um documento, ele passa por verificação de segurança
-("Arquivo em verificação de segurança") e, em seguida, aparece no cartão:
+("Arquivo em verificação de segurança") e, em seguida, aparece no cartão. Na
+liberação, você recebe um e-mail avisando que há documento novo no pedido, com
+o botão **Ver meu pedido**. Por segurança, o documento não vai anexado ao
+e-mail: ele é baixado na sua área.
 
 ![Documento disponível](imagens/cliente-26-entregavel-disponivel.png)
 
@@ -241,7 +256,23 @@ aprovado, a devolução começa em até 5 dias úteis, pelo mesmo meio de
 pagamento (no PIX, na hora; no cartão, no prazo da operadora). Seus direitos
 pelo Código de Defesa do Consumidor estão preservados.
 
-## 11. Seus dados
+## 11. Pedir outros serviços ao escritório
+
+Defesa em processo, propositura de ação, realização de audiência e diligências
+administrativas não estão no catálogo: cada caso tem o seu escopo e o seu
+preço. Para pedir um desses serviços, abra **Fale com o escritório** no menu
+(`/painel/atendimento`), escolha o tipo de serviço, conte o caso e, se quiser,
+deixe um telefone.
+
+- **Não é compra e não gera cobrança.** O escritório avalia o caso e responde
+  pelo e-mail da sua conta ou pelo telefone informado, com a proposta.
+- Logo abaixo do formulário ficam **as suas solicitações**, com o estado de
+  cada uma: **Recebida**, **Em atendimento** ou **Encerrada**.
+- Você pode ter até **3 solicitações esperando resposta** ao mesmo tempo. Com
+  três abertas, aguarde o escritório responder a uma delas.
+- Não escreva senhas nem dados bancários na mensagem.
+
+## 12. Seus dados
 
 A política de privacidade está em **https://lexintegra.com.br/privacidade**.
 Para pedir uma cópia dos seus dados ou a exclusão deles, escreva para

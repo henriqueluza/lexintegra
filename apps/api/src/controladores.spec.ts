@@ -1,20 +1,32 @@
 import type { CanActivate, ExecutionContext, Type } from '@nestjs/common';
 import {
   BadRequestException,
+  RequestMethod,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
   GUARDS_METADATA,
+  METHOD_METADATA,
   ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants.js';
 import { Reflector } from '@nestjs/core';
 import type { Perfil } from 'shared';
 import { AdvogadosController } from './advogados/advogados.controller.js';
-import { AnamneseController } from './anamnese/anamnese.controller.js';
+import { AndamentoController } from './andamento/andamento.controller.js';
+import {
+  AtendimentosAdminController,
+  AtendimentosClienteController,
+} from './atendimentos/atendimentos.controller.js';
+import type { AtendimentosService } from './atendimentos/atendimentos.service.js';
+import {
+  FichasAdminController,
+  FichasAdvogadoController,
+  FichasClienteController,
+} from './fichas/fichas.controller.js';
 import { ContestacoesAdminController } from './contestacoes/contestacoes.admin.controller.js';
 import { PagamentosAdminController } from './pagamentos/admin/pagamentos.admin.controller.js';
 import { AdministradoresController } from './administradores/administradores.controller.js';
-import type { AnamneseService } from './anamnese/anamnese.service.js';
+import type { FichasService } from './fichas/fichas.service.js';
 import type { AdvogadosService } from './advogados/advogados.service.js';
 import type { EdicaoDeAdvogadoService } from './advogados/edicao.service.js';
 import {
@@ -57,6 +69,7 @@ import type { ConsultaPedidosService } from './pedidos/consulta.service.js';
 import type { DistribuicaoService } from './pedidos/distribuicao.service.js';
 import { PedidosAdminController } from './pedidos/pedidos.admin.controller.js';
 import { PedidosAdvogadoController } from './pedidos/pedidos.advogado.controller.js';
+import { AvisosAdvogadoController } from './observacoes/avisos.controller.js';
 import type { CancelamentoService } from './pedidos/cancelamento.service.js';
 import type { AlteracoesDeReuniaoService } from './reunioes/alteracoes.service.js';
 import type { CancelamentoDeReuniaoService } from './reunioes/cancelamento.service.js';
@@ -129,6 +142,8 @@ describe('anotacoes de seguranca dos controladores', () => {
     ['contestacoes (B2)', ContestacoesAdminController],
     ['pagamentos problematicos (B2)', PagamentosAdminController],
     ['administradores (B2)', AdministradoresController],
+    ['andamento dos advogados (lote de novembro)', AndamentoController],
+    ['solicitacoes de atendimento (13/12/2026)', AtendimentosAdminController],
   ])(
     'a superficie administrativa de %s exige admin, na classe',
     (_nome, classe) => {
@@ -165,8 +180,33 @@ describe('anotacoes de seguranca dos controladores', () => {
     ['administradores.listar', AdministradoresController.prototype.listar],
     ['administradores.convidar', AdministradoresController.prototype.convidar],
     ['administradores.remover', AdministradoresController.prototype.remover],
+    ['andamento.listar', AndamentoController.prototype.listar],
+    ['andamento.detalhar', AndamentoController.prototype.detalhar],
   ])('o metodo administrativo %s nao se declara publico', (_nome, metodo) => {
     expect(reflector.get(CHAVE_PUBLICO, metodo)).toBeUndefined();
+  });
+
+  /**
+   * O ADMINISTRADOR VE O ANDAMENTO, E NAO AGE NELE (lote de novembro, ajuste 5).
+   * Um `POST` neste controlador seria o administrador disparando evento de
+   * entregavel em nome do advogado — a transicao manual que a regra inviolavel
+   * 14 proibe. A lista de metodos e lida do prototipo, e nao escrita aqui: um
+   * metodo novo entra na conferencia sem ninguem lembrar de acrescenta-lo.
+   */
+  it('o controlador de andamento so tem rotas de leitura', () => {
+    const metodos = Object.getOwnPropertyNames(
+      AndamentoController.prototype,
+    ).filter((nome) => nome !== 'constructor');
+
+    expect(metodos.sort()).toEqual(['detalhar', 'listar']);
+    for (const nome of metodos) {
+      const rota = (AndamentoController.prototype as Record<string, unknown>)[
+        nome
+      ] as object;
+      expect(Reflect.getMetadata(METHOD_METADATA, rota)).toBe(
+        RequestMethod.GET,
+      );
+    }
   });
 
   /**
@@ -522,7 +562,11 @@ describe('AdvogadosController', () => {
     const { controlador, chamadas } = montar();
     await controlador.editar(
       'uid-advogado',
-      { nome: 'Ana Souza', email: 'nova@escritorio.test', organizadorTeams: null },
+      {
+        nome: 'Ana Souza',
+        email: 'nova@escritorio.test',
+        organizadorTeams: null,
+      },
       ADMIN,
     );
     expect(chamadas).toEqual([
@@ -721,37 +765,65 @@ describe('WebhookController', () => {
 });
 
 /**
- * A ficha inicial e superficie do CLIENTE, e a anotacao fica na
- * classe: uma rota nova ali nasce restrita sem ninguem lembrar de anotar.
+ * A ficha por pedido (Bloco B): um controlador por perfil, a anotacao na
+ * classe, e o uid sempre do token. So o cliente grava.
  */
-describe('AnamneseController', () => {
-  it('exige o perfil de cliente, na classe', () => {
+describe('Fichas*Controller', () => {
+  it.each([
+    [FichasClienteController, 'cliente'],
+    [FichasAdvogadoController, 'advogado'],
+    [FichasAdminController, 'admin'],
+  ] as const)('%p exige o perfil na classe', (controlador, perfil) => {
+    expect(reflector.get<readonly Perfil[]>(CHAVE_PERFIS, controlador)).toEqual(
+      [perfil],
+    );
     expect(
-      reflector.get<readonly Perfil[]>(CHAVE_PERFIS, AnamneseController),
-    ).toEqual(['cliente']);
-    expect(
-      reflector.get(CHAVE_PUBLICO, AnamneseController.prototype.registrar),
+      reflector.get(CHAVE_PUBLICO, controlador.prototype.obter),
     ).toBeUndefined();
   });
 
+  it('advogado e administrador nao tem rota de escrita', () => {
+    for (const controlador of [
+      FichasAdvogadoController,
+      FichasAdminController,
+    ]) {
+      const metodos = Object.getOwnPropertyNames(controlador.prototype).filter(
+        (nome) => nome !== 'constructor',
+      );
+      expect(metodos).toEqual(['obter']);
+      expect(
+        Reflect.getMetadata(METHOD_METADATA, controlador.prototype.obter),
+      ).toBe(RequestMethod.GET);
+    }
+  });
+
   /** O uid sai do token: o servico nao tem por onde receber o de outra pessoa. */
-  it('usa o uid do token nas duas rotas', async () => {
+  it('usa o uid do token', async () => {
     const chamadas: string[] = [];
-    const controlador = new AnamneseController({
-      situacao: (uid: string) => {
-        chamadas.push(`situacao ${uid}`);
-        return Promise.resolve({ preenchida: false });
+    const servico = {
+      paraCliente: (pedido: string, uid: string) => {
+        chamadas.push(`ler ${pedido} ${uid}`);
+        return Promise.resolve({});
       },
-      registrar: (uid: string) => {
-        chamadas.push(`registrar ${uid}`);
-        return Promise.resolve({ preenchida: true });
+      gravar: (pedido: string, uid: string) => {
+        chamadas.push(`gravar ${pedido} ${uid}`);
+        return Promise.resolve({});
       },
-    } as unknown as AnamneseService);
+      leitura: (pedido: string, quem: { uid: string; perfil: string }) => {
+        chamadas.push(`leitura ${pedido} ${quem.uid} ${quem.perfil}`);
+        return Promise.resolve({});
+      },
+    } as unknown as FichasService;
 
-    await controlador.situacao(CLIENTE);
-    await controlador.registrar({ respostas: {}, outros: {} }, CLIENTE);
+    await new FichasClienteController(servico).obter('p1', CLIENTE);
+    await new FichasClienteController(servico).gravar('p1', {}, CLIENTE);
+    await new FichasAdvogadoController(servico).obter('p1', ADVOGADO);
 
-    expect(chamadas).toEqual(['situacao uid-clara', 'registrar uid-clara']);
+    expect(chamadas).toEqual([
+      'ler p1 uid-clara',
+      'gravar p1 uid-clara',
+      'leitura p1 uid-ana advogado',
+    ]);
   });
 });
 
@@ -1141,6 +1213,7 @@ describe('perfis das areas autenticadas', () => {
     ['advogado', PedidosAdvogadoController, ['advogado']],
     ['disponibilidade', DisponibilidadesController, ['advogado']],
     ['agenda do advogado (Etapa 10)', ReunioesAdvogadoController, ['advogado']],
+    ['avisos do advogado (Bloco C)', AvisosAdvogadoController, ['advogado']],
   ])('a area de %s declara o perfil na classe', (_nome, classe, esperado) => {
     expect(reflector.get<readonly Perfil[]>(CHAVE_PERFIS, classe)).toEqual(
       esperado,
@@ -1182,12 +1255,34 @@ describe('perfis das areas autenticadas', () => {
       ReunioesAdminController.prototype.cancelar,
     ],
     ['advogado.listar', PedidosAdvogadoController.prototype.listar],
-    ['advogado.anamnese', PedidosAdvogadoController.prototype.anamnese],
+    ['advogado.avisos (Bloco C)', AvisosAdvogadoController.prototype.obter],
+    ['advogado.ficha', FichasAdvogadoController.prototype.obter],
+    ['cliente.gravarFicha', FichasClienteController.prototype.gravar],
+    ['admin.ficha', FichasAdminController.prototype.obter],
     ['admin.atribuir', PedidosAdminController.prototype.atribuir],
     ['clientes.buscar', ClientesAdminController.prototype.buscar],
     ['disponibilidade.publicar', DisponibilidadesController.prototype.publicar],
   ])('%s NAO e publico', (_nome, metodo) => {
     expect(reflector.get(CHAVE_PUBLICO, metodo)).toBeUndefined();
+  });
+
+  /*
+   * O aviso ativo do advogado (Bloco C) e consultado a cada minuto pelo painel:
+   * so leitura. Um `POST` aqui seria um "marcar como lido" fora da transacao
+   * que lista as mensagens — a janela que `ObservacoesService` fecha.
+   */
+  it('os avisos do advogado so tem rota de leitura', () => {
+    const metodos = Object.getOwnPropertyNames(
+      AvisosAdvogadoController.prototype,
+    ).filter((nome) => nome !== 'constructor');
+
+    expect(metodos).toEqual(['obter']);
+    expect(
+      Reflect.getMetadata(
+        METHOD_METADATA,
+        AvisosAdvogadoController.prototype.obter,
+      ),
+    ).toBe(RequestMethod.GET);
   });
 
   /**
@@ -1398,7 +1493,6 @@ describe('PedidosAdvogadoController', () => {
           registrar: registrar('observacoes.registrar'),
         } as unknown as ObservacoesService,
         { listar: registrar('anexos.listar') } as unknown as AnexosService,
-        { anamneseDe: registrar('anamneseDe') } as unknown as ClientesService,
         {
           pedirEnvio: (
             alvo: { pedidoId: string },
@@ -1426,23 +1520,6 @@ describe('PedidosAdvogadoController', () => {
     expect(chamadas).toEqual([
       'listarDoAdvogado uid-ana',
       'obterDemanda pedido-1 uid-ana',
-    ]);
-  });
-
-  /**
-   * A ORDEM AQUI E A SEGURANCA. `obterDemanda` roda ANTES de `anamneseDe`: sem
-   * isso, bastaria conhecer o id de um pedido qualquer para ler a ficha juridica
-   * do cliente dele, que e o dado mais sensivel do sistema (arquitetura, secao
-   * 13). Este teste falha se alguem inverter as duas linhas.
-   */
-  it('confere a atribuicao antes de ler a anamnese', async () => {
-    const { controlador, chamadas } = montar();
-
-    await controlador.anamnese('pedido-1', ADVOGADO);
-
-    expect(chamadas).toEqual([
-      'obterDemanda pedido-1 uid-ana',
-      'anamneseDe uid-clara',
     ]);
   });
 
@@ -1794,5 +1871,108 @@ describe('OutboxAdminController', () => {
     await controlador.reenviar('id-1', ADMIN);
 
     expect(chamadas).toEqual(['reenviar id-1 por uid-admin']);
+  });
+});
+
+/**
+ * A solicitacao de atendimento (pedido do escritorio de 13/12/2026): o cliente
+ * envia e le as proprias, o administrador le todas e muda o estado. Nenhuma
+ * das duas superficies edita a mensagem nem apaga — a eliminacao e a da LGPD.
+ */
+describe('Atendimentos*Controller', () => {
+  it.each([
+    [AtendimentosClienteController, 'cliente'],
+    [AtendimentosAdminController, 'admin'],
+  ] as const)('%p exige o perfil na classe', (controlador, perfil) => {
+    expect(reflector.get<readonly Perfil[]>(CHAVE_PERFIS, controlador)).toEqual(
+      [perfil],
+    );
+  });
+
+  it.each([
+    ['cliente.listar', AtendimentosClienteController.prototype.listar],
+    ['cliente.solicitar', AtendimentosClienteController.prototype.solicitar],
+    ['admin.listar', AtendimentosAdminController.prototype.listar],
+    ['admin.mudarEstado', AtendimentosAdminController.prototype.mudarEstado],
+  ])('%s NAO e publico nem tarefa interna', (_nome, metodo) => {
+    expect(reflector.get(CHAVE_PUBLICO, metodo)).toBeUndefined();
+    expect(reflector.get(CHAVE_TAREFA_INTERNA, metodo)).toBeUndefined();
+  });
+
+  it('as rotas sao so as quatro, sem edicao nem exclusao', () => {
+    const metodosDe = (classe: { prototype: object }): string[] =>
+      Object.getOwnPropertyNames(classe.prototype)
+        .filter((nome) => nome !== 'constructor')
+        .sort();
+
+    expect(metodosDe(AtendimentosClienteController)).toEqual([
+      'listar',
+      'solicitar',
+    ]);
+    expect(metodosDe(AtendimentosAdminController)).toEqual([
+      'listar',
+      'mudarEstado',
+    ]);
+    for (const metodo of [
+      AtendimentosClienteController.prototype.listar,
+      AtendimentosAdminController.prototype.listar,
+    ]) {
+      expect(Reflect.getMetadata(METHOD_METADATA, metodo)).toBe(
+        RequestMethod.GET,
+      );
+    }
+  });
+
+  /** Cada envio vira e-mail para cada administrador: a rota tem limite proprio. */
+  it('o envio do cliente tem limite apertado', () => {
+    expect(
+      reflector.get(
+        CHAVE_LIMITE,
+        AtendimentosClienteController.prototype.solicitar,
+      ),
+    ).toEqual({ janelaMs: 10 * 60_000, maximo: 5 });
+  });
+
+  it('o uid e o e-mail saem do token, e o administrador tambem', async () => {
+    const chamadas: unknown[][] = [];
+    const servico = {
+      doCliente: (...args: unknown[]) => {
+        chamadas.push(['doCliente', ...args]);
+        return Promise.resolve([]);
+      },
+      solicitar: (...args: unknown[]) => {
+        chamadas.push(['solicitar', ...args]);
+        return Promise.resolve({});
+      },
+      todas: (...args: unknown[]) => {
+        chamadas.push(['todas', ...args]);
+        return Promise.resolve([]);
+      },
+      mudarEstado: (...args: unknown[]) => {
+        chamadas.push(['mudarEstado', ...args]);
+        return Promise.resolve({});
+      },
+    } as unknown as AtendimentosService;
+    const corpo = {
+      tipo: 'audiencia' as const,
+      mensagem: 'x'.repeat(30),
+      telefone: null,
+    };
+
+    await new AtendimentosClienteController(servico).listar(CLIENTE);
+    await new AtendimentosClienteController(servico).solicitar(corpo, CLIENTE);
+    await new AtendimentosAdminController(servico).listar(ADMIN);
+    await new AtendimentosAdminController(servico).mudarEstado(
+      'a1',
+      { estado: 'encerrada' },
+      ADMIN,
+    );
+
+    expect(chamadas).toEqual([
+      ['doCliente', CLIENTE.uid],
+      ['solicitar', { uid: CLIENTE.uid, email: CLIENTE.email }, corpo],
+      ['todas', ADMIN.uid],
+      ['mudarEstado', 'a1', 'encerrada', ADMIN.uid],
+    ]);
   });
 });

@@ -93,6 +93,25 @@
   font-weight: var(--peso-forte);
 }
 
+/*
+ * Bloco C: quantas mensagens do cliente esperam o advogado. Pilula no fim do
+ * item, na cor de acao, para ser vista de canto de olho sem competir com o item
+ * ativo. O numero e `aria-hidden`; o leitor de tela ouve a frase inteira.
+ */
+.shell__avisos {
+  margin-left: auto;
+  min-width: var(--s5);
+  padding: 0 var(--s2);
+  border-radius: var(--raio-pilula);
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+  font-size: var(--t-nano);
+  font-weight: var(--peso-forte);
+  line-height: var(--s5);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .shell__rodape {
   margin-top: auto;
   display: flex;

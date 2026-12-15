@@ -1,0 +1,93 @@
+<section class="atendimentos">
+  <div>
+    <h1 class="atendimentos__titulo">Solicitações de atendimento</h1>
+    <p class="pagina-descricao">
+      Clientes que pedem um serviço fora do catálogo. A resposta é feita por
+      e-mail ou telefone, fora da plataforma: aqui você só marca em que pé cada
+      caso está.
+    </p>
+  </div>
+
+  <div class="filtro" role="group" aria-label="Mostrar solicitações">
+    @for (opcao of filtros; track opcao.valor) {
+    <button
+      type="button"
+      class="filtro__opcao"
+      [attr.aria-pressed]="filtro() === opcao.valor"
+      (click)="filtro.set(opcao.valor)"
+    >
+      {{ opcao.rotulo }}
+    </button>
+    }
+  </div>
+
+  @if (falha(); as mensagem) {
+  <app-mensagem-erro variante="bloco">{{ mensagem }}</app-mensagem-erro>
+  } @if (falhaDaLista()) {
+  <app-mensagem-erro variante="bloco">
+    Não foi possível carregar as solicitações. Recarregue a página.
+  </app-mensagem-erro>
+  } @else if (carregando()) {
+  <p class="atendimentos__carregando" role="status">Carregando…</p>
+  } @else if (visiveis().length === 0) {
+  <app-estado-vazio
+    icone="mensagem"
+    titulo="Nada por aqui"
+    mensagem="Nenhuma solicitação neste filtro."
+  />
+  } @else {
+  <ul class="atendimentos__lista">
+    @for (item of visiveis(); track item.id) {
+    <li class="caso">
+      <div class="caso__cabecalho">
+        <span class="caso__tipo">{{ rotuloDoTipo(item) }}</span>
+        <app-selo-atendimento [estado]="item.estado" />
+        <time class="caso__data" [attr.datetime]="item.criadoEm"
+          >{{ data(item) }}</time
+        >
+      </div>
+
+      <p class="caso__cliente">
+        <span class="caso__nome">{{ item.nome ?? 'Cliente sem nome' }}</span>
+        @if (item.email; as email) {
+        <a class="caso__contato" [href]="'mailto:' + email">{{ email }}</a>
+        } @if (telefoneFormatado(item); as telefone) {
+        <a class="caso__contato" [href]="telefoneHref(item)">{{ telefone }}</a>
+        }
+      </p>
+
+      <p
+        class="caso__mensagem"
+        [class.caso__mensagem--recolhida]="longa(item) && !aberta(item.id)"
+      >
+        {{ item.mensagem }}
+      </p>
+      @if (longa(item)) {
+      <button
+        type="button"
+        class="caso__alternar"
+        [attr.aria-expanded]="aberta(item.id)"
+        (click)="alternar(item.id)"
+      >
+        {{ aberta(item.id) ? 'Mostrar menos' : 'Ler tudo' }}
+      </button>
+      }
+
+      <div class="caso__acoes">
+        @for (acao of acoesDe(item); track acao.estado) {
+        <app-botao
+          tamanho="p"
+          [variante]="acao.principal ? 'primario' : 'secundario'"
+          [carregando]="emCurso() === item.id"
+          [desabilitado]="emCurso() !== null"
+          (click)="mudar(item, acao.estado)"
+        >
+          {{ acao.rotulo }}
+        </app-botao>
+        }
+      </div>
+    </li>
+    }
+  </ul>
+  }
+</section>

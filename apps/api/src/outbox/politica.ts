@@ -107,6 +107,13 @@ export const POLITICA: Readonly<Record<TipoEvento, PoliticaDeEvento>> = {
   'acesso-advogado-atualizado': { criticidade: 'critico', maxTentativas: 10 },
   /* O administrador convidado nao entra sem este e-mail (decisoes.md 5.5). */
   'convite-administrador': { criticidade: 'critico', maxTentativas: 10 },
+  'pedido-novo': { criticidade: 'critico', maxTentativas: 10 },
+  'documento-disponivel': { criticidade: 'critico', maxTentativas: 10 },
+  /*
+   * Pedido do escritorio de 13/12/2026: o cliente que pede defesa, acao,
+   * audiencia ou diligencia espera resposta, e o escritorio so sabe pelo aviso.
+   */
+  'solicitacao-atendimento': { criticidade: 'critico', maxTentativas: 10 },
 };
 
 export interface ConfiguracaoDoOutbox {

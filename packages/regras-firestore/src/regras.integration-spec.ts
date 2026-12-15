@@ -61,6 +61,12 @@ const CAMINHOS = [
   ['pre-cadastros', 'hash-do-email'],
   ['clientes', 'cliente-1'],
   ['clientes/cliente-1/anamnese', 'anamnese-1'],
+  /*
+   * A ficha por pedido (Bloco B do lote de novembro): o mesmo conteudo da
+   * anamnese, agora por pedido. Escrita pelo navegador, furaria a janela de
+   * edicao que so o servidor confere.
+   */
+  ['pedidos/pedido-1/ficha', 'atual'],
   ['pagamentos', 'pagamento-1'],
   /*
    * A intencao de compra da Etapa 8. Guarda nome e e-mail de quem ainda nao e

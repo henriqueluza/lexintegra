@@ -1,10 +1,12 @@
 import { Timestamp, type FieldValue } from 'firebase-admin/firestore';
 import {
   fimDaJanela,
+  motivoDaFichaFechada,
   saldoDeReunioes,
   type CartaoPedido,
   type DemandaResumo,
   type EntregavelResumo,
+  type FichaNoCartao,
   type PedidoParaDistribuir,
   type Perfil,
   type ReuniaoResumo,
@@ -67,6 +69,16 @@ export interface DocumentoPedido {
   atribuidoPor?: string;
 
   /**
+   * Bloco B do lote de novembro (ficha por pedido). Gravado UMA VEZ, na
+   * transacao de `DistribuicaoService.atribuir`: e o fim da janela em que o
+   * cliente corrige a ficha. `remover` NAO o apaga — devolver o pedido a fila
+   * nao reabre a janela, porque o advogado ja pode ter lido a ficha.
+   */
+  fichaFechadaEm?: Timestamp | FieldValue;
+  /** Escrito junto da ficha (`FichasService.gravar`), so para o cartao. */
+  fichaPreenchidaEm?: Timestamp | FieldValue;
+
+  /**
    * Etapa 8 (ADR-12). SEMPRE ESCRITO na criacao — `ativo` — pela armadilha de
    * sempre: consulta por igualdade ignora documento sem o campo. A leitura trata
    * o ausente como `ativo`, que e o que todo pedido anterior a este campo e.
@@ -90,6 +102,24 @@ export interface DocumentoPedido {
     cobrancaId: string;
     abertaEm: Timestamp | FieldValue;
   } | null;
+
+  /**
+   * O AVISO ATIVO DO ADVOGADO (Bloco C, resposta 4.5 de 04/12/2026): quantas
+   * mensagens do CLIENTE o advogado atribuido ainda nao viu. Soma na mesma
+   * transacao que cria a mensagem, zera quando o advogado atribuido abre as
+   * observacoes, e e recontado na distribuicao para outro advogado
+   * (`ObservacoesService`, `DistribuicaoService.atribuir`).
+   *
+   * `temObservacaoNaoVista` E REDUNDANTE COM O NUMERO, e existe assim mesmo,
+   * pela razao de `distribuido`: o painel consulta "meus pedidos com mensagem
+   * nova" por duas igualdades, que o Firestore atende sem indice composto. Uma
+   * desigualdade sobre o numero exigiria um. Os dois sao escritos sempre juntos.
+   *
+   * AUSENTE E ZERO, e nada foi migrado: mensagem anterior a este campo nao
+   * acende o aviso. Fica fora do snapshot (regra inviolavel 5).
+   */
+  observacoesNaoVistas?: number;
+  temObservacaoNaoVista?: boolean;
 
   /**
    * Quando TODOS os entregaveis do pedido chegaram a `entregue` — o gatilho da
@@ -204,6 +234,39 @@ export function paraCartao(
       reunioes,
     ),
     reunioesValidasAte: validadeDasReunioes(pedido),
+    ficha: fichaNoCartao(pedido),
+  };
+}
+
+/**
+ * O pedido ja esteve na mao de um advogado? Alem do marcador novo, conta
+ * qualquer rastro de distribuicao: o pedido atribuido ANTES do marcador existir
+ * nao o tem, e `atribuidoEm` e gravado tanto por `atribuir` quanto por
+ * `remover`. Na duvida, fechada — e a leitura conservadora da resposta 3.4.
+ */
+export function fichaFechadaNoPedido(
+  pedido: Pick<
+    DocumentoPedido,
+    'fichaFechadaEm' | 'atribuidoEm' | 'advogadoId' | 'distribuido'
+  >,
+): boolean {
+  return (
+    pedido.fichaFechadaEm !== undefined ||
+    pedido.atribuidoEm !== undefined ||
+    pedido.advogadoId !== null ||
+    pedido.distribuido
+  );
+}
+
+export function fichaNoCartao(pedido: DocumentoPedido): FichaNoCartao {
+  return {
+    preenchida: pedido.fichaPreenchidaEm !== undefined,
+    editavel:
+      motivoDaFichaFechada({
+        situacao: situacaoDe(pedido),
+        fichaFechada: fichaFechadaNoPedido(pedido),
+        contestacaoAberta: contestacaoAberta(pedido),
+      }) === null,
   };
 }
 

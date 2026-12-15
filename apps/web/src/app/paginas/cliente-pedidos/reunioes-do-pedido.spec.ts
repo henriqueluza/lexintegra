@@ -33,6 +33,7 @@ function pedido(ajustes: Partial<CartaoPedido> = {}): CartaoPedido {
     saldoDeReunioes: 2,
     reunioesValidasAte: emDias(300),
     agendamentoDisponivel: true,
+    ficha: { preenchida: true, editavel: false },
     snapshot: {
       nome: 'Revisao de contrato',
       descricao: 'Descricao',

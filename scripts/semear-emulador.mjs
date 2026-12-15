@@ -371,9 +371,10 @@ async function semearClientesEPedidos(idsDeProduto, uidPorEmail) {
       criadoEm: agora,
     });
 
-    // O MESMO schema do servidor e os MESMOS pares rotulo/valor que
-    // `AnamneseService.registrar` grava. Um exemplo que o schema recusa derruba
-    // a semente, em vez de virar dado que a tela nunca produziria.
+    // A ficha POR CLIENTE, anterior a ficha por pedido (Bloco B do lote de
+    // novembro): e o estado de quem ja era cliente no deploy, e o que pre-preenche
+    // a primeira ficha de pedido. O MESMO schema do servidor; um exemplo que ele
+    // recusa derruba a semente, em vez de virar dado que a tela nunca produziria.
     const ficha = esquemaAnamnese.parse(cliente.anamnese);
     await gravarDocumento(
       HOST_FIRESTORE,

@@ -6,6 +6,7 @@ import type {
   PedidoParaDistribuir,
   SituacaoDistribuicao,
 } from 'shared/esquemas/pedido';
+import type { FichaDoPedidoLeitura } from 'shared/ficha-do-pedido';
 
 /**
  * Distribuicao de solicitacoes e a pagina "Clientes" (itens 2.5.5 a 2.5.8).
@@ -48,6 +49,18 @@ export class ApiDistribuicaoService {
   removerAtribuicao(pedidoId: string): Promise<PedidoParaDistribuir> {
     return firstValueFrom(
       this.http.delete<PedidoParaDistribuir>(atribuicao(pedidoId)),
+    );
+  }
+
+  /**
+   * A ficha do pedido, so leitura (Bloco B; resposta 3.5 do escritorio: a
+   * administracao continua lendo as fichas, que sao informacao para venda).
+   */
+  obterFichaDoPedido(pedidoId: string): Promise<FichaDoPedidoLeitura> {
+    return firstValueFrom(
+      this.http.get<FichaDoPedidoLeitura>(
+        `/api/admin/pedidos/${encodeURIComponent(pedidoId)}/ficha`,
+      ),
     );
   }
 

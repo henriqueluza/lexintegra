@@ -6,6 +6,7 @@ import {
   type Transaction,
 } from 'firebase-admin/firestore';
 import { normalizarParaBusca } from 'shared';
+import { COLECAO_ADMINISTRADORES } from '../../administradores/administradores.service.js';
 import { ALERTAS, type CanalDeAlerta } from '../../alertas/alerta.js';
 import {
   COLECAO_CHECKOUTS,
@@ -18,7 +19,7 @@ import {
 import { ContasClienteService } from '../../contas-cliente/contas-cliente.service.js';
 import { FIRESTORE } from '../../firebase/firebase.module.js';
 import { EnfileiradorDeEventos } from '../../outbox/enfileirador.service.js';
-import { ehDuplicata } from '../../outbox/evento.js';
+import { ehDuplicata, type NovoEvento } from '../../outbox/evento.js';
 import { OutboxService } from '../../outbox/outbox.service.js';
 import {
   PedidosService,
@@ -121,18 +122,36 @@ export class ConfirmacaoService {
       })),
     );
 
-    let idEvento: string | null;
+    let eventos: Eventos | null;
     try {
-      idEvento = await this.db.runTransaction((transacao) =>
+      eventos = await this.db.runTransaction((transacao) =>
         this.transacao(transacao, confirmacao, checkout, clienteId, preparados),
       );
     } catch (erro) {
       if (ehDuplicata(erro)) return 'duplicata';
       throw erro;
     }
-    if (idEvento === null) return 'duplicata';
+    if (eventos === null) return 'duplicata';
 
-    await this.enfileirador.enfileirarPorId(idEvento);
+    /*
+     * Depois do commit, um por um (regra inviolavel 2). Uma falha aqui nao
+     * desfaz nada: o enfileirador registra e o varredor tenta de novo.
+     */
+    for (const id of eventos.ids) {
+      await this.enfileirador.enfileirarPorId(id);
+    }
+    if (eventos.administradores === 0) {
+      /*
+       * Sem administrador registrado, o aviso de pedido novo nao tem a quem ir.
+       * NAO E FALHA da compra — os pedidos nasceram. O primeiro administrador
+       * so ganha documento ao abrir /admin/administradores (CHECKLIST). Nada
+       * identificavel no log: so a cobranca.
+       */
+      this.log.warn(
+        `pagamento ${cobranca.id} sem administrador ativo para avisar`,
+        { sinal: 'pedido-novo.sem-administrador' },
+      );
+    }
     this.log.log(
       `pagamento ${cobranca.id} confirmado com ${String(preparados.length)} pedido(s)`,
     );
@@ -147,9 +166,13 @@ export class ConfirmacaoService {
   }
 
   /**
-   * TODA LEITURA ANTES DE TODA ESCRITA, na transacao inteira. `registrarSeAusente`
-   * le e depois cria — e e a ultima leitura e a primeira escrita, nesta ordem.
-   * Devolve `null` quando o pagamento ja existia.
+   * TODA LEITURA ANTES DE TODA ESCRITA, na transacao inteira.
+   * `registrarSeAusenteEmLote` le todos os eventos e depois cria — e e a ultima
+   * leitura e a primeira escrita, nesta ordem. Por isso o acesso do cliente e os
+   * avisos aos administradores vao NUM LOTE SO: dois `registrarSeAusente` em
+   * sequencia poriam a leitura do segundo depois da escrita do primeiro, e o
+   * Firestore recusaria a transacao. Devolve `null` quando o pagamento ja
+   * existia.
    */
   private async transacao(
     transacao: Transaction,
@@ -157,7 +180,7 @@ export class ConfirmacaoService {
     checkout: DocumentoCheckout,
     clienteId: string,
     preparados: readonly PedidoPreparado[],
-  ): Promise<string | null> {
+  ): Promise<Eventos | null> {
     const { cobranca } = confirmacao;
     const pagamento = this.referenciaDoPagamento(cobranca.id);
     const cliente = this.db.collection(COLECAO_CLIENTES).doc(clienteId);
@@ -165,10 +188,16 @@ export class ConfirmacaoService {
     if ((await transacao.get(pagamento)).exists) return null;
     const clienteAtual = (await transacao.get(cliente)).data() as
       DocumentoCliente | undefined;
-    const idEvento = await this.outbox.registrarSeAusente(transacao, {
-      tipo: 'acesso-cliente',
-      destinatarioUid: clienteId,
-    });
+    const administradores = await this.administradoresAtivos(transacao);
+    const ids = await this.outbox.registrarSeAusenteEmLote(transacao, [
+      { tipo: 'acesso-cliente', destinatarioUid: clienteId },
+      ...avisosDePedidoNovo(
+        administradores,
+        cobranca.id,
+        cobranca.valorCentavos,
+        preparados,
+      ),
+    ]);
 
     transacao.create(pagamento, {
       situacao: 'confirmado',
@@ -196,7 +225,22 @@ export class ConfirmacaoService {
       },
     );
 
-    return idEvento;
+    return { ids, administradores: administradores.length };
+  }
+
+  /**
+   * Quem recebe o aviso de pedido novo (resposta 4.1 de 04/12/2026): todo
+   * administrador ATIVO, lido NA TRANSACAO. Removido fica com o documento
+   * inativo e nao recebe. So o uid sai daqui — o endereco e resolvido no Auth
+   * na hora do envio, como em todo evento do outbox.
+   */
+  private async administradoresAtivos(
+    transacao: Transaction,
+  ): Promise<string[]> {
+    const consulta = await transacao.get(
+      this.db.collection(COLECAO_ADMINISTRADORES).where('ativo', '==', true),
+    );
+    return consulta.docs.map((documento) => documento.id).sort();
   }
 
   /**
@@ -275,6 +319,35 @@ export class ConfirmacaoService {
   private referenciaDoPagamento(cobrancaId: string): DocumentReference {
     return this.db.collection(COLECAO_PAGAMENTOS).doc(cobrancaId);
   }
+}
+
+/** Os ids gravados no outbox, para enfileirar depois do commit. */
+interface Eventos {
+  readonly ids: readonly string[];
+  readonly administradores: number;
+}
+
+/**
+ * Um aviso por administrador, e UM POR COMPRA: a compra de tres servicos gera
+ * tres pedidos e um aviso que lista os tres. A chave e a cobranca e o
+ * administrador (`chaveDoEvento`), e o webhook repetido cai no mesmo documento.
+ *
+ * O resumo vai NO REGISTRO: os nomes vem do snapshot (regra inviolavel 5) e o
+ * valor, da cobranca. Nada do cliente.
+ */
+export function avisosDePedidoNovo(
+  administradores: readonly string[],
+  cobrancaId: string,
+  valorCentavos: number,
+  preparados: readonly PedidoPreparado[],
+): NovoEvento[] {
+  const servicos = preparados.map((pedido) => pedido.snapshot.nome);
+  return administradores.map((uid) => ({
+    tipo: 'pedido-novo',
+    destinatarioUid: uid,
+    cobrancaId,
+    compra: { servicos, valorCentavos },
+  }));
 }
 
 /** `{pagamentoId}_{nnn}`: a reentrega cai nos mesmos ids (regra inviolavel 4). */

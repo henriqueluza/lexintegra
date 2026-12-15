@@ -98,6 +98,8 @@ beforeEach(() => {
 
 it('o mapa percorre filhos e referencias sem varrer outros titulares', async () => {
   banco.documentos.set('clientes/ana/anamnese/v0', { resposta: 'texto' });
+  banco.documentos.set('pedidos/p1/ficha/atual', { fixa: {}, servico: {} });
+  banco.documentos.set('pedidos/p2/ficha/atual', { fixa: {}, servico: {} });
   banco.documentos.set('pedidos/p1/entregaveis/e1/transicoes/t1', {
     evento: 'entregue',
   });
@@ -111,14 +113,15 @@ it('o mapa percorre filhos e referencias sem varrer outros titulares', async () 
   expect(resultado.registros.map((r) => r.caminho)).toEqual(
     expect.arrayContaining([
       'clientes/ana/anamnese/v0',
+      'pedidos/p1/ficha/atual',
       'pedidos/p1/entregaveis/e1/transicoes/t1',
       'pagamentos/pay1',
       'outbox/estorno1',
     ]),
   );
-  expect(resultado.registros.some((r) => r.caminho === 'pedidos/p2')).toBe(
-    false,
-  );
+  expect(
+    resultado.registros.some((r) => r.caminho.startsWith('pedidos/p2')),
+  ).toBe(false);
 });
 
 /**
@@ -176,6 +179,22 @@ it('simula impedimento com os caminhos e mantem arquivo nao limpo fora do pacote
   const pacote = await servico.exportar('clientes', 'ana', ATOR);
   expect(pacote.toString()).toContain('arquivo_nao_liberado');
   expect(pacote.toString()).toContain('%PDF-1.4');
+});
+
+/**
+ * BACKUP E DADO PESSOAL (lote de novembro de 2026, ADR-23). A exportacao do
+ * titular diz que os dados dele existem tambem nas copias do banco, e por
+ * quanto tempo: e o que permite responder com verdade a um pedido de
+ * eliminacao.
+ */
+it('a exportacao declara as copias do banco e a retencao maxima', async () => {
+  const pacote = (await servico.exportar('clientes', 'ana', ATOR)).toString();
+
+  expect(pacote).toContain('"copias"');
+  expect(pacote).toContain('"backupSemanalSemanas": 8');
+  expect(pacote).toContain('"backupDiarioDias": 7');
+  expect(pacote).toContain('"pitrDias": 7');
+  expect(pacote).toContain('"retencaoMaximaDias": 56');
 });
 
 it('controlador usa download e encaminha o ator autenticado', async () => {

@@ -1,10 +1,6 @@
 import { Routes } from '@angular/router';
 import { catalogoRoutes } from './catalogo/catalogo.routes';
-import {
-  exigirAnamnese,
-  exigirAutenticacao,
-  exigirPerfil,
-} from './autenticacao/guardas';
+import { exigirAutenticacao, exigirPerfil } from './autenticacao/guardas';
 
 /**
  * Regra inviolavel 10: rota publica nao chama a API antes do pre-cadastro. E a
@@ -150,7 +146,6 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        canActivate: [exigirAnamnese],
         loadComponent: () =>
           import('./paginas/cliente-pedidos/cliente-pedidos').then(
             (m) => m.ClientePedidos,
@@ -158,18 +153,37 @@ export const routes: Routes = [
         title: 'Meus pedidos — LexIntegra',
       },
       /*
-       * Etapa 8. A ficha inicial, obrigatoria depois da compra (item 2.2.5). E a
-       * unica tela da area do cliente fora de um cartao de pedido, e de proposito:
-       * a ficha e do CLIENTE, e nao de um pedido — e nada de reuniao passa por aqui.
+       * Bloco B do lote de novembro: a ficha e POR PEDIDO, e o pedido vai na
+       * query (`/painel/ficha?pedido=...`). A tela e uma so para preencher, ver
+       * e corrigir; a API diz se a janela esta aberta.
+       *
+       * QUERY E NAO PARAMETRO DE ROTA: o build pre-renderiza toda rota
+       * (`app.routes.server.ts`, ADR-09), e rota com parametro exigiria listar
+       * os ids no build — ou cair no `index.html` da home, que a hidratacao
+       * nao casaria com esta tela.
        */
       {
-        path: 'anamnese',
+        path: 'ficha',
         loadComponent: () =>
-          import('./paginas/cliente-anamnese/cliente-anamnese').then(
-            (m) => m.ClienteAnamnese,
+          import('./paginas/cliente-ficha/cliente-ficha').then(
+            (m) => m.ClienteFicha,
           ),
-        title: 'Ficha inicial — LexIntegra',
+        title: 'Ficha do pedido — LexIntegra',
       },
+      /*
+       * Servico fora do catalogo (13/12/2026): mensagem ao escritorio. Fica
+       * sob `painel` porque so cliente autenticado envia (regra 10).
+       */
+      {
+        path: 'atendimento',
+        loadComponent: () =>
+          import('./paginas/cliente-atendimento/cliente-atendimento').then(
+            (m) => m.ClienteAtendimento,
+          ),
+        title: 'Fale com o escritório — LexIntegra',
+      },
+      /* O endereco da ficha por cliente, para quem o tinha salvo. */
+      { path: 'anamnese', redirectTo: '', pathMatch: 'full' },
     ],
   },
   {
@@ -252,6 +266,22 @@ export const routes: Routes = [
             (m) => m.AdminDistribuicao,
           ),
         title: 'Distribuicao — LexIntegra',
+      },
+      {
+        path: 'atendimentos',
+        loadComponent: () =>
+          import('./paginas/admin-atendimentos/admin-atendimentos').then(
+            (m) => m.AdminAtendimentos,
+          ),
+        title: 'Atendimentos — LexIntegra',
+      },
+      {
+        path: 'andamento',
+        loadComponent: () =>
+          import('./paginas/admin-andamento/admin-andamento').then(
+            (m) => m.AdminAndamento,
+          ),
+        title: 'Andamento — LexIntegra',
       },
       {
         path: 'clientes',

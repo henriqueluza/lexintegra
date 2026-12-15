@@ -29,12 +29,14 @@ import { createInterface } from 'node:readline/promises';
 import './fonte-ts.mjs';
 import { paraCorpo } from './catalogo-inicial/expandir.ts';
 import { lerOculto } from './catalogo-inicial/terminal.mjs';
-import { CATALOGO_INICIAL } from './catalogo-inicial/produtos.data.ts';
 
 // Por `import()`, e nao estatico: o produto importa `formas-de-pagamento.js`, e
-// so o gancho de `fonte-ts.mjs` acha a fonte — para o que vier depois dele.
+// os dados importam `descricoes.data.js`, e so o gancho de `fonte-ts.mjs` acha a
+// fonte — para o que vier depois dele.
 const { esquemaNovoProduto } =
   await import('../packages/shared/src/esquemas/produto.ts');
+const { CATALOGO_INICIAL } =
+  await import('./catalogo-inicial/produtos.data.ts');
 
 const DOMINIO_PRODUCAO = 'lexintegra.com.br';
 
@@ -67,6 +69,12 @@ function reais(centavos) {
  * Valida todos ANTES de qualquer rede, com o mesmo schema da API. Um produto
  * invalido derruba a execucao inteira: cadastrar parte e falhar no meio
  * deixaria o catalogo pela metade.
+ *
+ * A UNICA EXCECAO E A DESCRICAO DETALHADA AINDA NAO ENVIADA (`null`, os tres
+ * planos desde 04/12/2026). O produto fica marcado `pendente` e a decisao sai
+ * daqui para depois da listagem: se ele ja existe no painel, o script o pula de
+ * todo jeito e o texto que falta nao importa; se precisaria ser criado, a
+ * execucao aborta antes de gravar qualquer coisa. Nao existe texto provisorio.
  */
 function prepararProdutos() {
   const slugs = new Set();
@@ -74,28 +82,37 @@ function prepararProdutos() {
   const produtos = [];
 
   for (const inicial of CATALOGO_INICIAL) {
-    const resultado = esquemaNovoProduto.safeParse(paraCorpo(inicial));
-    if (!resultado.success) {
-      const problemas = resultado.error.issues
+    const pendente = inicial.descricaoDetalhada === null;
+    const corpo = paraCorpo(inicial);
+    const resultado = esquemaNovoProduto.safeParse(corpo);
+    const problemas = (resultado.error?.issues ?? []).filter(
+      (p) => !(pendente && p.path.join('.') === 'descricaoDetalhada'),
+    );
+    if (problemas.length > 0) {
+      const texto = problemas
         .map((p) => `    ${p.path.join('.') || '(raiz)'}: ${p.message}`)
         .join('\n');
-      abortar(`${inicial.slug} nao passa no esquemaNovoProduto:\n${problemas}`);
+      abortar(`${inicial.slug} nao passa no esquemaNovoProduto:\n${texto}`);
     }
     if (slugs.has(inicial.slug)) abortar(`slug repetido: ${inicial.slug}`);
-    if (nomes.has(resultado.data.nome)) {
-      abortar(`nome repetido: ${resultado.data.nome}`);
-    }
+    if (nomes.has(corpo.nome)) abortar(`nome repetido: ${corpo.nome}`);
     slugs.add(inicial.slug);
-    nomes.add(resultado.data.nome);
-    produtos.push({ slug: inicial.slug, corpo: resultado.data });
+    nomes.add(corpo.nome);
+    produtos.push({
+      slug: inicial.slug,
+      corpo: resultado.success ? resultado.data : corpo,
+      pendente,
+    });
   }
   return produtos;
 }
 
 function imprimirResumo(produtos) {
   console.log('');
-  for (const { slug, corpo } of produtos) {
-    console.log(`  ${slug}`);
+  for (const { slug, corpo, pendente } of produtos) {
+    console.log(
+      `  ${slug}${pendente ? '  (SEM descricao detalhada: so pode ser pulado)' : ''}`,
+    );
     console.log(`    ${corpo.nome} — ${reais(corpo.precoCentavos)}`);
     console.log(
       `    reunioes ${corpo.quantidadeReunioes} | prazo ${corpo.prazoValidadeReunioesDias} dias | intervalo ${corpo.intervaloMinimoReunioesDias} dias | revisoes ${corpo.numeroRevisoesPermitidas} | parcelas ${corpo.parcelas}`,
@@ -255,6 +272,21 @@ for (const { slug, acao } of plano) {
 }
 
 const aCriar = plano.filter((item) => item.acao === 'criar');
+
+/*
+ * Produto sem a descricao detalhada so passa se ja existir (e for pulado).
+ * Nome diferente do painel tambem cai aqui: o script o criaria de novo, sem
+ * texto, e por isso recusa. Nada foi gravado ate este ponto.
+ */
+const semTexto = aCriar.filter((item) => item.pendente);
+if (semTexto.length > 0) {
+  abortar(
+    `Sem a descricao detalhada do escritorio, e nao existem no alvo: ${semTexto
+      .map((item) => item.slug)
+      .join(', ')}. Nada foi gravado.`,
+  );
+}
+
 if (aCriar.length === 0) {
   console.log('\n  Nada a criar.\n');
   process.exit(0);

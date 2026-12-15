@@ -3,6 +3,11 @@ import type { INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import {
+  TETO_DESCRICAO_DETALHADA,
+  TETO_OPCOES_DA_PERGUNTA,
+  TETO_PERGUNTAS_DO_SERVICO,
+  TETO_TEXTO_DA_OPCAO,
+  TETO_TEXTO_DA_PERGUNTA,
   TETO_ENTREGAVEIS_POR_PRODUTO,
   TETO_ITENS_CARRINHO,
   VERSAO_TERMOS_CHECKOUT,
@@ -67,6 +72,21 @@ const MAXIMO: NovoProduto = {
   intervaloMinimoReunioesDias: 365,
   numeroRevisoesPermitidas: 20,
   parcelas: 1,
+  tipoCobranca: 'assinatura',
+  descricaoDetalhada: texto('Descricao detalhada', TETO_DESCRICAO_DETALHADA),
+  /* Bloco B: as perguntas do servico tambem viajam no snapshot. */
+  perguntasDoServico: Array.from(
+    { length: TETO_PERGUNTAS_DO_SERVICO },
+    (_, i) => ({
+      id: `pergunta-${String(i)}`,
+      texto: texto(`Pergunta ${String(i)}`, TETO_TEXTO_DA_PERGUNTA),
+      tipo: 'multipla' as const,
+      opcoes: Array.from({ length: TETO_OPCOES_DA_PERGUNTA }, (_, j) =>
+        texto(`Opcao ${String(j)}`, TETO_TEXTO_DA_OPCAO),
+      ),
+      obrigatoria: true,
+    }),
+  ),
 };
 
 let app: INestApplication;

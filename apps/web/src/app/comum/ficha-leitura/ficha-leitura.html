@@ -1,0 +1,18 @@
+@if (ficha().origem === 'nenhuma') {
+<p class="ficha-leitura__aviso">{{ vazia() }}</p>
+} @else { @if (ficha().origem === 'anterior') {
+<p class="ficha-leitura__aviso">
+  Este pedido não tem ficha própria. Abaixo, a ficha que o cliente preencheu
+  antes de a ficha passar a ser por pedido.
+</p>
+} @for (secao of ficha().secoes; track $index) {
+<section class="ficha-leitura__secao">
+  <h4 class="ficha-leitura__titulo">{{ secao.titulo }}</h4>
+  <dl class="ficha-leitura__campos">
+    @for (campo of secao.campos; track $index) {
+    <dt class="ficha-leitura__rotulo">{{ campo.rotulo }}</dt>
+    <dd class="ficha-leitura__valor">{{ campo.valor }}</dd>
+    }
+  </dl>
+</section>
+} }

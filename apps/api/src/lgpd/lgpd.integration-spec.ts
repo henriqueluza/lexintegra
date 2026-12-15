@@ -96,6 +96,11 @@ async function semear(uid: string): Promise<void> {
       caminho: `anexos/p-${uid}/a1`,
     },
     [`pedidos/p-${uid}/observacoes/o1`]: { texto: `observacao-${uid}` },
+    [`pedidos/p-${uid}/ficha/atual`]: {
+      clienteId: uid,
+      fixa: { respostas: { razaoSocial: `ficha-${uid}` }, outros: {} },
+      servico: {},
+    },
     [`pedidos/p-${uid}/reunioes/r001`]: {
       estado: 'confirmada',
       inicio: '2020-01-01T12:00:00Z',
@@ -156,6 +161,8 @@ it('exporta JSON e bytes reais, sem dados de Bruno, links ou bytes de quarentena
   expect(json).toContain('anamnese-ana');
   /* As duas fichas, e as respostas confidenciais da definitiva, vao ao titular. */
   expect(json).toContain('faturamento-ana');
+  /* A ficha por pedido (Bloco B) tambem. */
+  expect(json).toContain('ficha-ana');
   expect(json).toContain('outbox/convite-ana');
   expect(json).toContain('outbox/estorno-ana');
   expect(json).toContain('entregaveis/p-ana/001/v0');

@@ -2,17 +2,21 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { AnexoResumo } from 'shared/esquemas/anexo';
-import type { AnamneseResumo } from 'shared/esquemas/cliente';
+import type { FichaDoPedidoLeitura } from 'shared/ficha-do-pedido';
 import type {
   DisponibilidadeSemanal,
   SlotResumo,
 } from 'shared/esquemas/disponibilidade';
 import type {
+  AvisosDoAdvogado,
   NovaObservacao,
   ObservacaoResumo,
 } from 'shared/esquemas/observacao';
 import type { DemandaResumo, EntregavelResumo } from 'shared/esquemas/pedido';
-import type { PedidoDeUpload } from 'shared/esquemas/upload';
+import type {
+  EnvioAutorizado,
+  PedidoDeUpload,
+} from 'shared/esquemas/upload';
 
 /**
  * A area do advogado (itens 2.6.1 a 2.6.3).
@@ -36,9 +40,17 @@ export class ApiAdvogadoService {
     return firstValueFrom(this.http.get<DemandaResumo>(pedido(id)));
   }
 
-  obterAnamneseDaDemanda(pedidoId: string): Promise<AnamneseResumo[]> {
+  /** A ficha DO PEDIDO, so para consulta (Bloco B, resposta 3.5). */
+  obterFichaDaDemanda(pedidoId: string): Promise<FichaDoPedidoLeitura> {
     return firstValueFrom(
-      this.http.get<AnamneseResumo[]>(`${pedido(pedidoId)}/anamnese`),
+      this.http.get<FichaDoPedidoLeitura>(`${pedido(pedidoId)}/ficha`),
+    );
+  }
+
+  /** Bloco C: o aviso ativo — so o numero de mensagens do cliente nao vistas. */
+  obterAvisos(): Promise<AvisosDoAdvogado> {
+    return firstValueFrom(
+      this.http.get<AvisosDoAdvogado>('/api/advogado/avisos'),
     );
   }
 
@@ -104,13 +116,12 @@ export class ApiAdvogadoService {
     pedidoId: string,
     entregavelId: string,
     arquivo: PedidoDeUpload,
-  ): Promise<{ url: string; versao: number; validoPorSegundos: number }> {
+  ): Promise<EnvioAutorizado & { versao: number }> {
     return firstValueFrom(
-      this.http.post<{
-        url: string;
-        versao: number;
-        validoPorSegundos: number;
-      }>(`${entregavel(pedidoId, entregavelId)}/arquivo`, arquivo),
+      this.http.post<EnvioAutorizado & { versao: number }>(
+        `${entregavel(pedidoId, entregavelId)}/arquivo`,
+        arquivo,
+      ),
     );
   }
 

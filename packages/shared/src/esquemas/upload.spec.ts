@@ -1,5 +1,7 @@
 import {
+  arquivoFoiEnviado,
   conferirPolitica,
+  situacaoDoArquivo,
   ESTADOS_ARQUIVO,
   esquemaPedidoDeUpload,
   TIPO_DOCX,
@@ -145,6 +147,51 @@ describe('tipoPelaExtensao', () => {
     ['a.doc', ''],
   ])('%s', (nome, tipo) => {
     expect(tipoPelaExtensao(nome)).toBe(tipo);
+  });
+});
+
+describe('arquivoFoiEnviado', () => {
+  /**
+   * `pendente_upload` e a URL assinada emitida, e nao o arquivo: o registro nasce
+   * antes do `PUT` e fica quando o `PUT` falha. Tratar isso como arquivo deixava
+   * o cliente confirmar a entrega do que nunca chegou ao bucket (19/11/2026).
+   */
+  it('so o envio pendente nao e arquivo enviado', () => {
+    expect(
+      ESTADOS_ARQUIVO.filter((estado) => !arquivoFoiEnviado(estado)),
+    ).toEqual(['pendente_upload']);
+  });
+
+  /** Chegar ao bucket nao e poder ser servido: sao duas perguntas (regra 6). */
+  it('arquivo em varredura ja foi enviado, e ainda nao pode ser servido', () => {
+    expect(arquivoFoiEnviado('pendente_scan')).toBe(true);
+    expect(podeSerServido('pendente_scan')).toBe(false);
+  });
+});
+
+/*
+ * Bloco C: a confirmacao do advogado diz o estado REAL do arquivo, e so afirma
+ * o que e verdade — liberado so quando `limpo`, que e o mesmo que o portao
+ * serve e o mesmo instante em que o aviso ao cliente nasce.
+ */
+describe('situacaoDoArquivo', () => {
+  it.each([
+    ['pendente_upload', null],
+    ['pendente_scan', 'em_verificacao'],
+    ['limpo', 'liberado'],
+    ['infectado', 'recusado'],
+    ['rejeitado', 'recusado'],
+    ['excluido', 'removido'],
+  ] as const)('%s e %s', (estado, situacao) => {
+    expect(situacaoDoArquivo(estado)).toBe(situacao);
+  });
+
+  it('liberado e exatamente o que pode ser servido', () => {
+    for (const estado of ESTADOS_ARQUIVO) {
+      expect(situacaoDoArquivo(estado) === 'liberado').toBe(
+        podeSerServido(estado),
+      );
+    }
   });
 });
 

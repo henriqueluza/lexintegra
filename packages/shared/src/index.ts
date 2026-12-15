@@ -6,22 +6,27 @@
  * nas duas pontas — nao ha decisao de modelagem sendo antecipada.
  */
 export * from './anamnese.js';
+export * from './andamento.js';
 export * from './carrinho.js';
 export * from './cnpj.js';
 export * from './codigo-do-pedido.js';
 export * from './estado-entregavel.js';
 export * from './estado-reuniao.js';
 export * from './evento-outbox.js';
+export * from './ficha-do-pedido.js';
 export * from './esquemas/advogado.js';
 export * from './esquemas/administrador.js';
 export * from './esquemas/anamnese.js';
+export * from './esquemas/andamento.js';
 export * from './esquemas/anexo.js';
+export * from './esquemas/atendimento.js';
 export * from './esquemas/checkout.js';
 export * from './esquemas/cliente.js';
 export * from './esquemas/contestacao.js';
 export * from './esquemas/pagamento-problematico.js';
 export * from './esquemas/disponibilidade.js';
 export * from './esquemas/erro-do-navegador.js';
+export * from './esquemas/ficha-do-pedido.js';
 export * from './esquemas/observacao.js';
 export * from './esquemas/pedido.js';
 export * from './esquemas/pre-cadastro.js';
@@ -44,3 +49,4 @@ export * from './situacao-pedido.js';
 export * from './telefone.js';
 export * from './termos-checkout.js';
 export * from './texto.js';
+export * from './tipo-cobranca.js';

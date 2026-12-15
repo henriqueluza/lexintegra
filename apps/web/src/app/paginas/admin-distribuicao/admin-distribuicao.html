@@ -13,6 +13,8 @@
 
   @if (aviso(); as mensagem) {
   <p class="distribuicao__aviso" role="status">{{ mensagem }}</p>
+  } @if (aFicha(); as pedido) {
+  <app-ficha-do-pedido-admin [pedido]="pedido" (fechar)="aFicha.set(null)" />
   } @if (aEstornar(); as pedido) {
   <app-estorno-pedido
     [pedido]="pedido"
@@ -41,8 +43,20 @@
       celula repetida na linha inteira.
     -->
     <ng-template appCelulaTabela let-linha let-coluna="coluna">
-      @switch (coluna.chave) { @case ('produto') { {{ comoPedido(linha).produto
-      }} } @case ('cliente') { {{ comoPedido(linha).cliente.nome }} } @case
+      @switch (coluna.chave) { @case ('produto') {
+      <span class="distribuicao__produto">
+        {{ comoPedido(linha).produto }}
+        <!-- Bloco B: a ficha do pedido, so leitura, aberta sob demanda. -->
+        <app-botao
+          variante="texto"
+          tamanho="p"
+          [rotuloAcessivel]="'Ver a ficha de ' + comoPedido(linha).produto + ', de ' + comoPedido(linha).cliente.nome"
+          (click)="abrirFicha(comoPedido(linha))"
+        >
+          Ver ficha
+        </app-botao>
+      </span>
+      } @case ('cliente') { {{ comoPedido(linha).cliente.nome }} } @case
       ('situacao') { {{ nomeDoAdvogado(comoPedido(linha).advogadoId) }} } @case
       ('pedido') { {{ rotuloDaSituacao(comoPedido(linha)) }} } @case ('estorno')
       { @if (comoPedido(linha).situacao === 'estornado') { — } @else {

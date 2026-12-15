@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
 } from '@angular/core';
 import {
@@ -11,6 +12,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { SessaoService } from '../autenticacao/sessao.service';
+import { AvisosDoAdvogadoService } from '../comum/avisos-do-advogado';
 import { Icone, type NomeIcone } from '../ui/icone/icone';
 
 interface ItemDeMenu {
@@ -19,8 +21,13 @@ interface ItemDeMenu {
   readonly icone: NomeIcone;
   /** Primeiro item de um grupo que merece separacao visual. */
   readonly grupo?: string;
-  /** `/painel` casaria com `/painel/anamnese` sem isto. */
+  /** `/painel` casaria com `/painel/ficha` sem isto. */
   readonly exata?: boolean;
+  /**
+   * Bloco C: quantas mensagens do cliente esperam o advogado. So o item
+   * "Demandas" do advogado tem, e so aparece acima de zero.
+   */
+  readonly avisos?: number;
 }
 
 /**
@@ -41,6 +48,21 @@ interface ItemDeMenu {
 export class ShellAutenticada {
   private readonly sessao = inject(SessaoService);
   private readonly router = inject(Router);
+  private readonly avisos = inject(AvisosDoAdvogadoService);
+
+  /**
+   * O AVISO ATIVO DO ADVOGADO (Bloco C, resposta 4.5 de 04/12/2026): a shell
+   * liga a consulta periodica so para o perfil de advogado, e desliga ao sair
+   * da area autenticada ou trocar de perfil. Rota publica nao passa por aqui
+   * (regra inviolavel 10).
+   */
+  constructor() {
+    effect((aoLimpar) => {
+      if (this.sessao.perfil() !== 'advogado') return;
+      this.avisos.iniciar();
+      aoLimpar(() => this.avisos.parar());
+    });
+  }
 
   /**
    * Navegacao derivada do PERFIL, nao da rota atual.
@@ -49,8 +71,8 @@ export class ShellAutenticada {
    * agendamento. A reuniao continua dentro do cartao do pedido — o criterio de
    * aceite da Etapa 9 proibe uma tela de agendamento solta, e
    * `app.routes.spec.ts` continua falhando se alguem a criar. O que o menu
-   * oferece sao as tres coisas que o cliente ja podia fazer por link: ver os
-   * pedidos, contratar outro servico e rever a ficha inicial.
+   * oferece: ver os pedidos, contratar outro servico do catalogo e escrever ao
+   * escritorio por um servico fora dele (a ficha saiu do menu no Bloco B).
    *
    * ISTO NAO E CONTROLE DE ACESSO. Esconder link nao protege rota; quem protege
    * sao os guards de `canMatch` e, de verdade, o `@Perfis` da API.
@@ -61,6 +83,14 @@ export class ShellAutenticada {
     if (perfil === 'admin') {
       return [
         { rota: '/admin/distribuicao', rotulo: 'Distribuição', icone: 'rota' },
+        /* Pedido do escritorio de 13/12/2026: servico fora do catalogo. */
+        {
+          rota: '/admin/atendimentos',
+          rotulo: 'Atendimentos',
+          icone: 'mensagem',
+        },
+        /* Lote de novembro, ajuste 5: o que os advogados tem em maos. */
+        { rota: '/admin/andamento', rotulo: 'Andamento', icone: 'relogio' },
         { rota: '/admin/clientes', rotulo: 'Clientes', icone: 'usuarios' },
         { rota: '/admin/advogados', rotulo: 'Advogados', icone: 'usuario' },
         { rota: '/admin/produtos', rotulo: 'Produtos', icone: 'grade' },
@@ -92,7 +122,12 @@ export class ShellAutenticada {
 
     if (perfil === 'advogado') {
       return [
-        { rota: '/advogado/demandas', rotulo: 'Demandas', icone: 'pasta' },
+        {
+          rota: '/advogado/demandas',
+          rotulo: 'Demandas',
+          icone: 'pasta',
+          avisos: this.avisos.total(),
+        },
         /*
          * Etapa 10, e desde 07/10/2026 o calendario do mes: as reunioes marcadas
          * e os horarios de atendimento numa tela so (era "Agenda" mais
@@ -110,11 +145,19 @@ export class ShellAutenticada {
           icone: 'pasta',
           exata: true,
         },
+        /*
+         * Sem "Ficha inicial" desde o Bloco B: a ficha e de cada pedido, e o
+         * caminho ate ela e o cartao do pedido.
+         */
         { rota: '/servicos', rotulo: 'Contratar serviço', icone: 'grade' },
+        /*
+         * Servico fora do catalogo (13/12/2026): uma mensagem ao escritorio,
+         * que responde por e-mail ou telefone. Nao e agendamento nem compra.
+         */
         {
-          rota: '/painel/anamnese',
-          rotulo: 'Ficha inicial',
-          icone: 'documento',
+          rota: '/painel/atendimento',
+          rotulo: 'Fale com o escritório',
+          icone: 'mensagem',
         },
       ];
     }
@@ -149,10 +192,19 @@ export class ShellAutenticada {
     return usuario === null ? '' : iniciaisDe(usuario.nome, usuario.email);
   });
 
+  protected readonly rotuloDosAvisos = rotuloDosAvisos;
+
   protected async sair(): Promise<void> {
     await this.sessao.sair();
     await this.router.navigateByUrl('/entrar');
   }
+}
+
+/** O texto que o leitor de tela ouve junto do numero do menu. */
+export function rotuloDosAvisos(quantidade: number): string {
+  return quantidade === 1
+    ? '1 mensagem nova do cliente'
+    : `${String(quantidade)} mensagens novas do cliente`;
 }
 
 /** Duas iniciais do nome (primeiro e ultimo), ou a primeira letra do e-mail. */

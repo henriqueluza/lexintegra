@@ -7,9 +7,11 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type { AnexoDeclarado, AnexoResumo } from 'shared/esquemas/anexo';
 import type { ObservacaoResumo } from 'shared/esquemas/observacao';
 import type { CartaoPedido, EntregavelResumo } from 'shared/esquemas/pedido';
+import { ofereceReunioes } from 'shared/tipo-cobranca';
 import { ApiClienteService } from '../../autenticacao/api-cliente.service';
 import { enviarParaUrlAssinada } from '../../comum/enviar-arquivo';
 import { paraReais } from '../../comum/moeda';
@@ -22,6 +24,7 @@ import { mensagemDoErro } from '../erros';
 import { anexosDeclarados, MAXIMO_ANEXOS } from './anexos-do-navegador';
 import { CancelamentoPedido } from './cancelamento-pedido';
 import { ReunioesDoPedido } from './reunioes-do-pedido';
+import { SobreOServico } from './sobre-o-servico';
 import { TEXTO_TERMO_DOWNLOAD } from './termo';
 
 /**
@@ -42,10 +45,12 @@ export const AVISO_DE_PAUSA =
   selector: 'app-cartao-pedido',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     Botao,
     Campo,
     CancelamentoPedido,
     ReunioesDoPedido,
+    SobreOServico,
     Cartao,
     CartaoRodape,
     MensagemErro,
@@ -88,9 +93,27 @@ export class CartaoPedidoComponent {
    */
   protected situacao(): string {
     const { situacao, distribuido } = this.pedido();
-    if (situacao === 'cancelado') return 'Cancelado';
-    if (situacao === 'estornado') return 'Estornado';
+    if (situacao === 'cancelado' || situacao === 'estornado') {
+      return situacao === 'cancelado' ? 'Cancelado' : 'Estornado';
+    }
     return distribuido ? 'Em andamento' : 'Em análise';
+  }
+
+  /** Bloco B: a ficha deste pedido ainda nao foi enviada, e ainda da tempo. */
+  protected fichaPendente(): boolean {
+    const { ficha } = this.pedido();
+    return ficha.editavel && !ficha.preenchida;
+  }
+
+  protected readonly rotaDaFicha = '/painel/ficha';
+
+  protected consultaDaFicha(): { pedido: string } {
+    return { pedido: this.pedido().id };
+  }
+
+  /** A quantidade do snapshot decide, nao o tipo: ha avulso com uma reuniao. */
+  protected temReunioes(): boolean {
+    return ofereceReunioes(this.pedido().snapshot);
   }
 
   protected readonly observacao = new FormControl('', {
@@ -226,7 +249,7 @@ export class CartaoPedidoComponent {
         );
 
         for (const [indice, emitida] of emitidas.entries()) {
-          await enviarParaUrlAssinada(emitida.url, arquivos[indice]);
+          await enviarParaUrlAssinada(emitida, arquivos[indice]);
           await this.api.confirmarAnexo(this.pedido().id, emitida.id);
         }
 

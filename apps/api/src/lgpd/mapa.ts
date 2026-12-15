@@ -1,3 +1,10 @@
+import {
+  DIAS_RECUPERACAO_PITR,
+  RETENCAO_BACKUP_DIARIO_DIAS,
+  RETENCAO_BACKUP_SEMANAL_SEMANAS,
+  SEMANAS_MAXIMAS_EM_COPIA,
+} from 'shared';
+
 /**
  * Fonte unica do inventario, da exportacao, da simulacao e do EXECUTOR de
  * eliminacao. A `guarda` de cada grupo e a politica de 05/10/2026
@@ -35,6 +42,11 @@ export const MAPA_TITULAR = {
     pai: 'entregaveis',
     guarda: 'contrato',
   },
+  /*
+   * Bloco B do lote de novembro: a ficha por pedido (`pedidos/{id}/ficha/atual`),
+   * com o mesmo conteudo da `anamnese` por cliente e a mesma guarda.
+   */
+  fichas: { colecao: 'ficha', pai: 'pedidos', guarda: 'contrato' },
   observacoes: {
     colecao: 'observacoes',
     pai: 'pedidos',
@@ -66,6 +78,16 @@ export const MAPA_TITULAR = {
     campo: 'clienteId',
     guarda: 'contrato',
   },
+  /*
+   * Solicitacao de atendimento (13/12/2026): o pedido de defesa, acao,
+   * audiencia ou diligencia, com a mensagem do caso e o contato. E comunicacao
+   * do titular com o escritorio, com a guarda das observacoes.
+   */
+  atendimentos: {
+    colecao: 'solicitacoes-atendimento',
+    campo: 'clienteId',
+    guarda: 'contrato',
+  },
   preCadastros: {
     colecao: 'pre-cadastros',
     vinculo: 'email',
@@ -91,6 +113,9 @@ export const MAPA_TITULAR = {
    * administrativas. O `alvo` e o uid de quem foi editado (advogado,
    * administrador), a cobranca do pagamento resolvido ou a chave do titular na
    * retencao legal; `antes`/`depois` podem levar e-mail de membro da equipe.
+   * Desde o lote de novembro (ajuste 5) o `alvo` tambem e o uid do CLIENTE cujo
+   * pedido o administrador abriu na tela de andamento (`pedido.consultado`): e
+   * por este campo que a exportacao do titular mostra quem consultou.
    * Append-only: nenhum caminho o apaga, nem a eliminacao total.
    */
   auditoria: {
@@ -109,6 +134,31 @@ export const MAPA_OBJETOS = {
   baldes: ['quarentena', 'arquivos'],
   prefixos: ['anexos', 'entregaveis'],
   guarda: 'eliminavel',
+} as const;
+
+/**
+ * AS COPIAS DO BANCO (lote de novembro de 2026, ADR-23). Os backups agendados e
+ * o PITR do Firestore guardam TODAS as colecoes de `MAPA_TITULAR`, sem
+ * distincao de `guarda`: uma copia e o banco inteiro num instante.
+ *
+ * NAO HA ELIMINACAO SELETIVA DENTRO DE UMA COPIA. O dado eliminado sai da
+ * plataforma na hora e continua nas copias ja tiradas ate elas expirarem — no
+ * maximo `retencaoMaximaDias`. O executor nao toca em copia nenhuma; o que
+ * existe e o dever de REFAZER as eliminacoes posteriores quando uma copia e
+ * restaurada (docs/runbooks/restaurar-backup.md).
+ *
+ * Entra na exportacao do titular para a resposta ao pedido dizer a verdade: os
+ * dados dele existem tambem aqui, e ate quando.
+ */
+export const MAPA_COPIAS = {
+  origem: 'Backups agendados e PITR do Firestore',
+  cobre: 'todas as colecoes do mapa',
+  backupDiarioDias: RETENCAO_BACKUP_DIARIO_DIAS,
+  backupSemanalSemanas: RETENCAO_BACKUP_SEMANAL_SEMANAS,
+  pitrDias: DIAS_RECUPERACAO_PITR,
+  retencaoMaximaDias: SEMANAS_MAXIMAS_EM_COPIA * 7,
+  eliminacao:
+    'Expira sozinha. Depois de restaurar uma copia, as eliminacoes posteriores a ela sao refeitas.',
 } as const;
 
 export const MAPA_AUTH = {

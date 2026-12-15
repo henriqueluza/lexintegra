@@ -9,11 +9,12 @@ painéis de terceiros) está em [`operacao.md`](../entrega/operacao.md) e nos
 > As imagens foram feitas num ambiente de teste, com empresas e pessoas
 > fictícias.
 
-O menu tem duas partes: o trabalho de rotina (**Distribuição, Clientes,
-Advogados, Produtos, Estornos, Administradores**) e, sob **Quando algo
-falha**, as telas de exceção (**Contestações, Pagamentos, Entregas,
+O menu tem duas partes: o trabalho de rotina (**Distribuição, Atendimentos,
+Andamento, Clientes, Advogados, Produtos, Estornos, Administradores**) e, sob **Quando
+algo falha**, as telas de exceção (**Contestações, Pagamentos, Entregas,
 Reuniões**). Toda ação sobre contas e pagamentos fica registrada no log de
-auditoria.
+auditoria, e também cada consulta às telas de **Andamento** e de
+**Atendimentos**.
 
 ---
 
@@ -32,17 +33,27 @@ na linha do produto.
 | Campo | O que é |
 |---|---|
 | Nome e descrição | O que o cliente vê no catálogo |
+| **Descrição detalhada** | O texto que o cliente abre no botão **+** do cartão do catálogo, e que fica guardado no pedido. Obrigatória, de 20 a 5000 caracteres. Uma linha em branco separa os parágrafos |
+| **Tipo de cobrança** | **Assinatura** (os planos) ou **Serviço avulso**. Obrigatório. Os dois podem ser parcelados no cartão (veja **Parcelas no cartão**). O nome não significa cobrança mensal: todo produto é pago de uma vez |
 | **Preço** | Em reais. O cliente paga esse valor, no PIX ou no cartão |
-| Reuniões incluídas | Quantas reuniões o pedido dá direito a marcar |
+| Reuniões incluídas | Quantas reuniões o pedido dá direito a marcar. Num **serviço avulso**, os três campos de reunião só aparecem se você marcar **Inclui reunião**; desmarcado, o produto é gravado sem reunião, e o cliente não vê o bloco de reuniões no pedido |
 | Prazo das reuniões | Em dias a partir da compra; depois disso, o saldo de reuniões vence |
 | Intervalo mínimo | Dias entre uma reunião e outra do mesmo pedido |
 | Revisões permitidas | Quantas revisões o cliente pode pedir **por documento** |
-| **Parcelas no cartão** | De 1 a 12. Use 1 para "só à vista". O catálogo anuncia a parcela ("6x de R$ 533,33"). **A página do AbacatePay oferece até 12x em todo produto** (é configuração do painel do AbacatePay); este campo só governa o que o site anuncia |
+| **Parcelas no cartão** | Em qualquer tipo: de 1 a 12, e 1 é "só à vista". O catálogo anuncia a parcela ("6x de R$ 533,33") e a página do AbacatePay oferece **no máximo** esse número. Se o cliente puser no mesmo carrinho serviços com números diferentes, a compra inteira parcela no **menor** deles (um serviço só à vista leva tudo à vista), e o carrinho avisa |
 | **Entregáveis** | Cada item vira um documento próprio no pedido, com estado e revisões. Pelo menos um, até 60 |
 | Textos orientativos | Dicas que o cliente lê no cartão do pedido. Opcionais |
+| **Perguntas da ficha deste serviço** | As perguntas que só quem comprar este serviço responde, na ficha do pedido. Para cada uma: o texto, o **tipo de resposta** (texto curto, texto longo, uma opção entre várias, várias opções, data, sim e não), as **opções** (uma por linha, de 2 a 10, só nos tipos de marcar) e se é **obrigatória**. **Subir** e **Descer** mudam a ordem; **Remover** tira a pergunta. Até 20 por serviço. Os dez blocos sobre a empresa valem para todos os serviços e não aparecem aqui: não podem ser apagados pelo painel. Uma pergunta que valha para vários serviços é cadastrada em cada um |
 
 **O que for salvo vale só para compras novas.** Pedidos já comprados mantêm as
-condições da compra (preço, reuniões, revisões, entregáveis).
+condições da compra (preço, reuniões, revisões, entregáveis, tipo de cobrança,
+descrição detalhada e as perguntas da ficha).
+
+**Produto marcado "Sem tipo" na lista.** É um produto cadastrado antes de
+novembro de 2026, ainda sem tipo de cobrança nem descrição detalhada. Ele
+continua à venda como estava. Clique em **Editar**, escolha o tipo, escreva a
+descrição detalhada e salve: enquanto os dois não forem preenchidos, a edição
+não é aceita.
 
 Não há exclusão de produto: use **Desativar** para tirar da vitrine, e
 **Reativar** para voltar.
@@ -81,13 +92,82 @@ a poder marcar reuniões.
 Trocar o advogado de um pedido com reunião futura marcada é recusado: cancele
 a reunião antes.
 
+**Ver ficha**, ao lado do nome do produto, abre a ficha do pedido, só para
+leitura. **Distribuir fecha a ficha:** a partir daí o cliente não corrige mais,
+e devolver o pedido à fila não a reabre. Se a ficha ainda não foi preenchida, a
+distribuição não é impedida, mas o advogado recebe o pedido sem ela.
+
+**E-mail de pedido novo.** A cada compra paga, **cada administrador ativo**
+recebe um e-mail com os serviços comprados, o valor e o botão **Abrir a
+distribuição**. É um e-mail por compra, não por pedido: uma compra de três
+serviços gera três pedidos e um e-mail. O e-mail não traz dados do cliente;
+eles estão na plataforma. É o único e-mail que o administrador recebe da
+rotina de pedidos — mensagens de clientes não geram e-mail.
+
+**Quem recebe.** Recebe quem está ativo em **Administradores**. O primeiro
+administrador só passa a constar ali depois de abrir **Administradores** uma
+vez; até lá, as compras são confirmadas normalmente, mas o aviso não tem a
+quem ir.
+
+### Atendimentos: serviços fora do catálogo
+
+Em **Atendimentos** (`/admin/atendimentos`) chegam os pedidos de **defesa em
+processo, propositura de ação, realização de audiência e diligência
+administrativa** que os clientes fazem pela plataforma, em **Fale com o
+escritório** — o canal no lugar do WhatsApp. Cada cartão mostra o tipo de
+serviço, a data, o nome do cliente, o e-mail e o telefone (quando ele deixou)
+e a mensagem.
+
+- **A resposta ao cliente é por fora da plataforma**, pelo e-mail ou pelo
+  telefone do cartão. A tela só registra em que pé está: **Em atendimento**,
+  **Encerrar** e **Reabrir**. O cliente vê o estado na tela dele.
+- O filtro começa em **Não encerradas**. A tela mostra as 200 mais recentes.
+- **E-mail de aviso:** cada administrador ativo recebe um e-mail por
+  solicitação, com o tipo de serviço e o botão **Abrir as solicitações**. O
+  e-mail **não traz** o nome do cliente nem a mensagem; eles estão na
+  plataforma, depois do login.
+- Um cliente pode ter até **3** solicitações não encerradas. Encerrar as já
+  respondidas libera o cliente para pedir de novo.
+- Cada abertura da tela e cada mudança de estado ficam no log de auditoria.
+
+### Andamento: o que cada advogado tem em mãos
+
+Em **Andamento** (`/admin/andamento`) há uma linha por entregável de cada
+pedido: em que estado está, **desde quando**, há quantos dias e **de quem é a
+vez**.
+
+| De quem é a vez | O que significa |
+|---|---|
+| **Com o advogado** | O entregável foi solicitado, está em elaboração sem arquivo enviado, ou voltou de um pedido de revisão |
+| **Aguardando o cliente** | O advogado enviou o arquivo e o cliente ainda não confirmou nem pediu revisão |
+| **Sem advogado** | O pedido não foi distribuído (ou voltou para a fila). Resolva em **Distribuição** |
+| **Sem pendência** | Entregue, ou pedido cancelado, estornado ou pausado por contestação |
+
+- **Parado** é o entregável que está **com o advogado** há 7 dias ou mais. O
+  prazo é escolhido na própria tela (3, 7, 15 ou 30 dias). A contagem recomeça
+  quando o pedido muda de advogado. O tempo do cliente decidindo aparece na
+  linha, mas não conta como atraso do advogado.
+- Os números do topo resumem: parados, aguardando o cliente, em revisão,
+  pedidos presos com **advogado suspenso** (a suspensão não redistribui nada:
+  redistribua em **Distribuição**) e reuniões sem sala.
+- Os filtros de situação, estado, produto, cliente e prazo agem sobre o que já
+  foi carregado. Só o filtro de **advogado** consulta de novo, e é ele que
+  alcança pedidos mais antigos que os 200 mais recentes.
+- **Ver trilha** mostra, por entregável, cada mudança de estado com a data, e
+  as reuniões do pedido.
+
+A tela é **só de leitura**: não há como iniciar trabalho, enviar arquivo ou
+confirmar entrega por ela, e ela não mostra o conteúdo do trabalho
+(observações, ficha, arquivos). Cada abertura da tela e cada trilha aberta
+ficam no log de auditoria, com quem consultou.
+
 ## 4. Clientes
 
 Em **Clientes** (`/admin/clientes`), busque por nome ou e-mail e filtre por
 produto contratado. A lista mostra nome, e-mail e produtos contratados. A
-**ficha inicial** do cliente aparece para o advogado do pedido, em
-**Demandas**; para o administrador, ela não tem tela (só a rota
-`GET /api/admin/clientes/{uid}/anamnese`, [`operacao.md`](../entrega/operacao.md), seção 8).
+ficha de cada pedido se abre em **Distribuição**, no botão **Ver ficha**. A
+ficha inicial por cliente, de antes da ficha por pedido, continua na rota
+`GET /api/admin/clientes/{uid}/anamnese` ([`operacao.md`](../entrega/operacao.md), seção 8).
 
 ![Clientes](imagens/admin-04-clientes.png)
 

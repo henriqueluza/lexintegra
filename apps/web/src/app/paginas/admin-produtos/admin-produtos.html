@@ -39,7 +39,38 @@
         [obrigatorio]="true"
       />
 
+      <app-campo
+        rotulo="Descrição detalhada"
+        formControlName="descricaoDetalhada"
+        [erro]="erroDoCampo('descricaoDetalhada')"
+        [dica]="dicaDaDescricaoDetalhada()"
+        [multilinha]="true"
+        [linhas]="8"
+        [obrigatorio]="true"
+      />
+
+      <app-grupo-opcoes
+        rotulo="Tipo de cobrança"
+        formControlName="tipoCobranca"
+        [opcoes]="opcoesDeTipo"
+        [erro]="erroDoCampo('tipoCobranca')"
+        dica="Assinatura são os planos; serviço avulso é o que se compra um a um. As parcelas no cartão valem para os dois."
+        [obrigatorio]="true"
+      />
+
+      @if (ehAvulso()) {
+      <label class="produtos__marcar">
+        <input
+          class="produtos__marcar-controle"
+          type="checkbox"
+          formControlName="incluiReuniao"
+        />
+        <span>Inclui reunião</span>
+      </label>
+      }
+
       <div class="produtos__campos produtos__campos--numeros">
+        @if (mostraReuniao()) {
         <app-campo
           rotulo="Reuniões incluídas"
           formControlName="quantidadeReunioes"
@@ -57,6 +88,7 @@
           [erro]="erroDoCampo('intervaloMinimoReunioesDias')"
           dica="Dias entre uma reunião e outra."
         />
+        }
         <app-campo
           rotulo="Revisões permitidas"
           formControlName="numeroRevisoesPermitidas"
@@ -154,6 +186,11 @@
         </div>
       </fieldset>
 
+      <!-- Bloco B: as perguntas da ficha que so este servico faz. -->
+      <app-perguntas-do-servico
+        [lista]="formulario.controls.perguntasDoServico"
+      />
+
       @if (falhaDoFormulario(); as mensagem) {
       <app-mensagem-erro variante="bloco">{{ mensagem }}</app-mensagem-erro>
       }
@@ -194,9 +231,13 @@
     [carregando]="carregando()"
   >
     <ng-template appCelulaTabela let-linha let-coluna="coluna">
-      @switch (coluna.chave) { @case ('preco') { {{
-      precoFormatado(comoProduto(linha).precoCentavos) }} } @case ('composicao')
-      {
+      @switch (coluna.chave) { @case ('tipo') { @if
+      (comoProduto(linha).tipoCobranca; as tipo) {
+      <span class="produtos__tipo">{{ rotuloDoTipo(tipo) }}</span>
+      } @else {
+      <span class="produtos__selo-atencao">Sem tipo</span>
+      } } @case ('preco') { {{ precoFormatado(comoProduto(linha).precoCentavos)
+      }} } @case ('composicao') {
       <span class="produtos__composicao"
         >{{ composicao(comoProduto(linha)) }}</span
       >

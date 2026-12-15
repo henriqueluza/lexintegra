@@ -87,6 +87,20 @@ describe('contrato HTTP das areas autenticadas', () => {
       await revisao;
     });
 
+    /** Bloco B: a ficha e recurso do pedido, lida por GET e gravada por PUT. */
+    it('le e grava a ficha do pedido', async () => {
+      const ler = cliente.obterFichaDoPedido('p 1');
+      esperar('GET', '/api/pedidos/p%201/ficha', {});
+      await ler;
+
+      const gravar = cliente.gravarFichaDoPedido('p1', {
+        fixa: { respostas: {}, outros: {} },
+        servico: {},
+      });
+      esperar('PUT', '/api/pedidos/p1/ficha', {});
+      await gravar;
+    });
+
     it('escreve e le observacoes', async () => {
       const listar = cliente.listarObservacoes('p1');
       esperar('GET', '/api/pedidos/p1/observacoes');
@@ -179,10 +193,10 @@ describe('contrato HTTP das areas autenticadas', () => {
         '/api/advogado/pedidos/p1',
       ],
       [
-        'anamnese',
-        () => advogado.obterAnamneseDaDemanda('p1'),
+        'ficha',
+        () => advogado.obterFichaDaDemanda('p1'),
         'GET',
-        '/api/advogado/pedidos/p1/anamnese',
+        '/api/advogado/pedidos/p1/ficha',
       ],
       [
         'observacoes',

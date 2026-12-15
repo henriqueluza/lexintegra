@@ -179,8 +179,8 @@ um dia depois do deploy que a aplicou.
 
 | Ponto | Situação hoje |
 |---|---|
-| **PITR do Firestore** | Ligado (`infra/terraform/firestore.tf`). Um documento apagado é recuperável por até **7 dias**. A política precisa dizer se isso é aceitável e o que fazer se um backup for restaurado depois de uma eliminação |
-| **Backups agendados** | Nenhum. Não há `backup schedule` no Terraform. Se o escritório criar um, a política precisa cobrir |
+| **PITR do Firestore** | Ligado (`infra/terraform/firestore.tf`). Um documento apagado é recuperável por até **7 dias**. A política de privacidade passou a declarar as cópias (linha abaixo); o que fazer depois de uma restauração está no runbook |
+| **Backups agendados** | **Dois, desde o lote de novembro de 2026** (`infra/terraform/firestore.tf`, ADR-23): diário, guardado 7 dias, e semanal, guardado 8 semanas. Cada cópia tem **todos os dados de todos os titulares** e não permite eliminação seletiva: um titular eliminado hoje continua nas cópias já tiradas por até **8 semanas**. A política de privacidade diz isso (`TEXTO_COPIAS_DE_SEGURANCA`, minuta sujeita à revisão), a exportação do titular declara as cópias (`MAPA_COPIAS`), e **restaurar uma cópia obriga a refazer as eliminações posteriores a ela** ([`restaurar-backup.md`](../runbooks/restaurar-backup.md), seção 5). O controlador precisa confirmar os dois prazos |
 | **Versões antigas no bucket de arquivos** | O versionamento saiu no Bloco E, e a regra de ciclo de vida apaga as versões não atuais que sobraram (seção 3) |
 | **Soft delete do Cloud Storage** | Declarado em `storage.tf`: **7 dias** no bucket de arquivos (a janela de recuperação) e no de state; **zero** na quarentena, nos source maps e na base do ClamAV. Um arquivo excluído é recuperável por até 7 dias ([`operacao.md`](operacao.md), seção 6) |
 | **Logs** | Bucket `_Default` do Cloud Logging, com 30 dias. A aplicação não loga dado pessoal por regra, mas mensagens de terceiros podem conter. O motivo de falha de e-mail tem o endereço redigido. **Registros de acesso** (log de requisição da API: data, hora, IP, caminho) também no bucket `registros-de-acesso`, por 186 dias (Marco Civil, art. 15), sem o `webhookSecret` |
@@ -190,7 +190,7 @@ um dia depois do deploy que a aplicou.
 | **Firebase Auth** | A conta de login do cliente. Fora do Brasil (arquitetura, seção 13) |
 | **Cópias baixadas pelo escritório** | Entregáveis e anexos baixados por advogados ficam nas máquinas deles, fora do sistema |
 | **Pagamentos órfãos** | `pagamentos/{cobrancaId}` com `situacao` anômala guarda só ids e valor. Sem vínculo recuperável, o sistema não sabe de qual titular é, e a conciliação é humana (runbook do titular e [`pagamento-orfao.md`](../runbooks/pagamento-orfao.md)) |
-| **Ficha de anamnese** | `clientes/{uid}/anamnese/definitiva-v1` (e a `provisoria-v0`, de quem respondeu o stub). Dados da **empresa**, sem dado sensível do art. 5º, II; faturamento, passivo trabalhista, autuações e reclamações são confidenciais. Lida só pelo advogado atribuído e pelo administrador; entra na exportação do titular. Prazo de guarda: o do cadastro, 5 anos depois do último pedido (decisoes.md, 2.1) |
+| **Ficha de anamnese** | Desde 04/12/2026, uma por pedido, em `pedidos/{id}/ficha/atual` (parte fixa sobre a empresa e respostas às perguntas do serviço). Antes, uma por cliente: `clientes/{uid}/anamnese/definitiva-v1` (e a `provisoria-v0`, de quem respondeu o stub), que não é mais escrita e continua legível. Dados da **empresa**, sem dado sensível do art. 5º, II; faturamento, passivo trabalhista, autuações e reclamações são confidenciais. Lida só pelo advogado atribuído e pelo administrador; entra na exportação do titular. Prazo de guarda: o do cadastro, 5 anos depois do último pedido (decisoes.md, 2.1) |
 | **Anexos do cliente** | 30 dias depois de todos os entregáveis do pedido em `entregue`, no mesmo ciclo dos entregáveis (seção 3) |
 | **Equipe (advogados e administradores)** | `advogados/{uid}` e `administradores/{uid}` guardam nome e e-mail de quem trabalha na plataforma, fora do mapa do **cliente** (`lgpd/mapa.ts`). O log de auditoria (`auditoria/`, B2) guarda quem fez cada ação administrativa e, na edição de advogado, o e-mail antes e depois; está no mapa pelo `alvo`, como `trilha` (append-only, nunca eliminado). A guarda dos dados da equipe segue o contrato de trabalho de cada um, fora desta política |
 | **Pré-cadastros que nunca compraram** | Eliminados 6 meses depois do último envio, pela rotina diária (seção 3) |
@@ -255,6 +255,7 @@ eliminação). A coluna **Grupo** diz a guarda (seção 3).
 | `checkouts` | `preCadastroId` | nome e e-mail do comprador, itens congelados | `eliminavel` | **TTL** (`apagarApos`: vencimento da cobrança + 48 h, até ~24 h de atraso do Firestore); ou a pedido |
 | `clientes/{uid}` | `uid` | nome, e-mail, produtos contratados | `contrato` | Eliminação total, 5 anos depois do último pedido |
 | `clientes/{uid}/anamnese` | pai | dados da empresa (confidenciais, não sensíveis) | `contrato` | Idem |
+| `pedidos/…/ficha` | pai | ficha do pedido desde 04/12/2026: os mesmos dados da empresa, mais as respostas às perguntas do serviço | `contrato` | Idem |
 | `pedidos` | `clienteId` | snapshot do produto, situação, advogado atribuído | `contrato` | Idem |
 | `pedidos/…/entregaveis` e `…/transicoes` | pai | nome e estado do arquivo; quem fez cada transição | `contrato` | Idem; o arquivo em si sai antes (30 dias, seção 3) |
 | `pedidos/…/observacoes` | pai | texto livre do cliente e do escritório | `contrato` | Idem |
@@ -262,10 +263,11 @@ eliminação). A coluna **Grupo** diz a guarda (seção 3).
 | `pedidos/…/reunioes` | pai | horário, `organizadorId`, link da sala, `UID` e `SEQUENCE` do convite | `contrato` | Idem |
 | `pagamentos` | `clienteId` | ids da cobrança e do checkout, valor, origem | `contrato` | Idem. O anômalo (órfão) não tem vínculo: seção 4 |
 | `estornos`, `contestacoes` | `clienteId` | motivo, valores, resultado | `contrato` | Idem |
+| `solicitacoes-atendimento` | `clienteId` | pedido de serviço fora do catálogo (desde 13/12/2026): tipo, **mensagem livre sobre o caso**, nome, e-mail e telefone para resposta | `contrato` | Idem |
 | `outbox` | `destinatarioUid` | tipo do evento e estado; **sem** endereço nem link (ADR-03) | `contrato` | Idem |
 | `aceites-de-termos` | `usuarioUid` | versão aceita e data | `contrato` | Idem |
 | `disponibilidades` | `reserva.pedidoId` | dado do **advogado**; a reserva aponta o pedido | `limpar_referencia` | Perde só a referência |
-| `auditoria` | `alvo` | quem fez a ação administrativa; na edição de advogado, e-mail antes e depois | `trilha` | Nunca (append-only) |
+| `auditoria` | `alvo` | quem fez a ação administrativa; na edição de advogado, e-mail antes e depois; e qual administrador **consultou** o andamento de um pedido do titular (`pedido.consultado`, desde o lote de novembro) | `trilha` | Nunca (append-only) |
 | `solicitacoes-lgpd` | `titularChave` (pseudônimo) | o protocolo do atendimento | `trilha` | Nunca: é a prova do atendimento |
 | `retencoes-legais` | pseudônimo do titular | `motivo` e `descricao` em texto livre | fora do mapa | Removida pelo administrador (`DELETE .../retencao-legal`) |
 | `advogados`, `administradores` | — | nome e e-mail da **equipe** | fora do mapa do cliente | Contrato de trabalho de cada um (seção 4) |

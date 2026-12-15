@@ -16,7 +16,36 @@
 
   <p class="cartao-pedido__descricao">{{ pedido().snapshot.descricao }}</p>
 
-  @if (pedido().snapshot.textosOrientativos.length > 0) {
+  <!-- So desenha algo quando o snapshot tem a descricao detalhada (pedido antigo nao tem). -->
+  <app-sobre-o-servico [snapshot]="pedido().snapshot" />
+
+  <!--
+    Bloco B: a ficha e DESTE pedido. Enquanto ele nao foi para o advogado, o
+    cliente preenche e corrige; depois, so consulta. Quem decide e o servidor
+    (`ficha.editavel`); a tela so escolhe o texto.
+  -->
+  @if (fichaPendente()) {
+  <p class="cartao-pedido__ficha cartao-pedido__ficha--pendente" role="status">
+    <span>Falta a ficha deste serviço.</span>
+    <a
+      class="cartao-pedido__ficha-link"
+      [routerLink]="rotaDaFicha"
+      [queryParams]="consultaDaFicha()"
+    >
+      Preencher a ficha deste serviço
+    </a>
+  </p>
+  } @else {
+  <p class="cartao-pedido__ficha">
+    <a
+      class="cartao-pedido__ficha-link"
+      [routerLink]="rotaDaFicha"
+      [queryParams]="consultaDaFicha()"
+    >
+      {{ pedido().ficha.editavel ? 'Ver ou corrigir a ficha' : 'Ver ficha' }}
+    </a>
+  </p>
+  } @if (pedido().snapshot.textosOrientativos.length > 0) {
   <ul class="cartao-pedido__orientacoes">
     @for (texto of pedido().snapshot.textosOrientativos; track texto) {
     <li>{{ texto }}</li>
@@ -105,11 +134,13 @@
     A ACAO DE REUNIAO VIVE AQUI DENTRO, escopada a este pedido — nunca numa tela
     solta. Com dois pedidos ativos, uma tela de agendamento separada nao teria
     como saber qual saldo debitar (ADR-12, arquitetura 5.4), e
-    `app.routes.spec.ts` guarda o mesmo do lado das rotas.
+    `app.routes.spec.ts` guarda o mesmo do lado das rotas. O BLOCO INTEIRO SO
+    EXISTE EM PEDIDO COM REUNIAO (quantidade do snapshot): sem ela nao ha saldo,
+    botao nem texto de "indisponivel" para mostrar.
   -->
+  @if (temReunioes()) {
   <app-reunioes-do-pedido [pedido]="pedido()" (alterado)="recarregado.emit()" />
-
-  @if (detalhesAbertos()) {
+  } @if (detalhesAbertos()) {
   <section class="cartao-pedido__detalhes">
     @if (falha(); as mensagem) {
     <app-mensagem-erro>{{ mensagem }}</app-mensagem-erro>

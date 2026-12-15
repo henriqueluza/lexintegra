@@ -34,6 +34,20 @@ export type NovaObservacao = z.infer<typeof esquemaNovaObservacao>;
  * o que o cliente escreveu do que o advogado respondeu, e derivar isso do uid
  * exigiria uma segunda consulta por linha.
  */
+/**
+ * O aviso ativo do advogado (Bloco C do lote de novembro, resposta 4.5 de
+ * 04/12/2026): quantas mensagens do CLIENTE ele ainda nao viu, no total e por
+ * pedido. So os pedidos atribuidos a ele, e so os que tem alguma. Nunca o
+ * texto: o numero acende o indicador, e a mensagem continua dentro do pedido.
+ */
+export type AvisosDoAdvogado = {
+  readonly observacoesNaoVistas: number;
+  readonly pedidos: readonly {
+    readonly pedidoId: string;
+    readonly observacoesNaoVistas: number;
+  }[];
+};
+
 export type ObservacaoResumo = {
   readonly id: string;
   readonly texto: string;

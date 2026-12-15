@@ -11,7 +11,7 @@ serviços (B&C). Ela atende três perfis:
 
 - **cliente:** a empresa que contrata. Conhece o catálogo depois de um cadastro
   inicial, compra por PIX ou cartão, recebe o acesso por e-mail e acompanha
-  cada pedido: ficha inicial, arquivos, reuniões, documentos e revisões;
+  cada pedido: ficha do pedido, arquivos, reuniões, documentos e revisões;
 - **advogado:** recebe os pedidos distribuídos a ele, publica os horários de
   atendimento, entrega os documentos e atende as reuniões;
 - **administrador:** cuida do catálogo, dos advogados, da distribuição, dos
@@ -35,7 +35,7 @@ flowchart TD
     HOSP --> WH
     WH --> PED["Pagamento confirmado:<br/>um pedido por serviço,<br/>conta do cliente criada"]
     PED --> EM["E-mail de acesso:<br/>o cliente define a senha"]
-    EM --> AN["Ficha inicial (/painel/anamnese)<br/>uma vez por cliente"]
+    EM --> AN["Ficha do pedido (no cartão do pedido)<br/>corrigível até a distribuição"]
     PED --> DIST["Administrador distribui o pedido<br/>a um advogado (/admin/distribuicao)"]
     AN --> REU
     DIST --> REU["Cliente marca a reunião no cartão do pedido<br/>sala do Teams e convite por e-mail"]
@@ -86,7 +86,7 @@ flowchart LR
 | **Resend** | E-mails, de `suporte@notificacoes.lexintegra.com.br`, com resposta para o suporte | `apps/api/src/email/` |
 | **AbacatePay** | PIX transparente e cartão pelo checkout hospedado; webhook autenticado por segredo e HMAC | `apps/api/src/pagamentos/` |
 | **Microsoft Graph** | Uma sala do Teams por reunião, na conta organizadora do escritório; convidados entram sem conta | `apps/api/src/reunioes/sala/` |
-| **Observabilidade** | Log estruturado, trace, 14 alertas por e-mail para `suportelexintegra@gmail.com` e um painel | `infra/terraform/observabilidade.tf` |
+| **Observabilidade** | Log estruturado, trace, 15 alertas por e-mail para `suportelexintegra@gmail.com` e um painel | `infra/terraform/observabilidade.tf` |
 
 O detalhe de cada decisão está em [`arquitetura.md`](arquitetura.md) (ADRs).
 
@@ -140,9 +140,12 @@ runbook.
 | [reuniao-sem-link](runbooks/reuniao-sem-link.md) | Reunião marcada sem sala do Teams |
 | [secret-expirado](runbooks/secret-expirado.md) | Credencial vencida ou revogada; **o segredo do Graph vence em 01/11/2027** |
 | [scanner-indisponivel](runbooks/scanner-indisponivel.md) | Arquivo parado em quarentena, base do ClamAV velha |
+| [medir-varredura](runbooks/medir-varredura.md) | "A verificação de segurança é lenta": produzir amostras e ler a tabela de tempos por fase |
 | [api-fora-do-ar](runbooks/api-fora-do-ar.md) | O uptime check falhou |
 | [retencao-parada](runbooks/retencao-parada.md) | A retenção diária não concluiu |
 | [sonda-parada](runbooks/sonda-parada.md) | A sonda de sinais parou |
+| [backup-atrasado](runbooks/backup-atrasado.md) | O backup mais recente do Firestore tem mais de 30 horas |
+| [restaurar-backup](runbooks/restaurar-backup.md) | Voltar o banco a um estado anterior, ou ensaiar a restauração |
 | [deploy-recusado](runbooks/deploy-recusado.md) | Pipeline vermelho, revisão que não sobe |
 | [lgpd-titular](runbooks/lgpd-titular.md) | Pedido de exportação ou eliminação de titular |
 | [alerta-artificial](runbooks/alerta-artificial.md) | Provar que um alerta chega |

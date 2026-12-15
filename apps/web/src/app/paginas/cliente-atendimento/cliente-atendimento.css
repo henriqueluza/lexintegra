@@ -1,0 +1,155 @@
+/* Direcao B (Pauta) por heranca da shell autenticada. */
+.atendimento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.atendimento__titulo {
+  font-size: var(--t-t1);
+  font-weight: var(--peso-extra);
+  line-height: var(--altura-titulo);
+  letter-spacing: var(--letra-titulo);
+}
+
+/* O formulario e a unica superficie elevada da tela; a lista fica no plano. */
+.atendimento__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  max-width: calc(var(--medida-texto) + var(--s8));
+  padding: var(--s5);
+  background: var(--superficie-elevada);
+  border: var(--borda-fina) solid var(--divisor);
+  border-radius: var(--raio-cartao);
+}
+
+.atendimento__mensagem {
+  position: relative;
+}
+
+.atendimento__contador {
+  margin: var(--s1) 0 0;
+  text-align: end;
+  color: var(--texto-3);
+  font-size: var(--t-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.atendimento__contador--estourou {
+  color: var(--estado-erro);
+}
+
+.atendimento__confirmacao {
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  color: var(--estado-ok);
+  background: var(--superficie-sutil);
+  border-radius: var(--raio);
+  font-size: var(--t-menor);
+  font-weight: var(--peso-medio);
+}
+
+.atendimento__rodape {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ------------------------------ lista ------------------------------------- */
+.atendimento__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  max-width: calc(var(--medida-texto) + var(--s8));
+}
+
+.atendimento__lista-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  flex-wrap: wrap;
+}
+
+.atendimento__subtitulo {
+  font-size: var(--t-t2);
+  font-weight: var(--peso-titulo);
+  line-height: var(--altura-titulo);
+}
+
+.atendimento__abertas,
+.atendimento__carregando {
+  margin: 0;
+  color: var(--texto-3);
+  font-size: var(--t-menor);
+}
+
+.atendimento__itens {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--borda-fina) solid var(--divisor);
+}
+
+.solicitacao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s4) 0;
+  border-bottom: var(--borda-fina) solid var(--divisor);
+}
+
+.solicitacao__cabecalho {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s3);
+}
+
+.solicitacao__tipo {
+  font-weight: var(--peso-titulo);
+}
+
+.solicitacao__data {
+  color: var(--texto-3);
+  font-size: var(--t-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.solicitacao__mensagem {
+  margin: 0;
+  max-width: var(--medida-texto);
+  color: var(--texto-2);
+  font-size: var(--t-menor);
+  line-height: var(--altura-corpo);
+  /* O cliente quebrou linhas ao escrever: elas valem na leitura. */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.solicitacao__mensagem--recolhida {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.solicitacao__alternar {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acento);
+  font-family: var(--fonte-interface);
+  font-size: var(--t-menor);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+.solicitacao__alternar:hover {
+  color: var(--acento-forte);
+  text-decoration: underline;
+}
