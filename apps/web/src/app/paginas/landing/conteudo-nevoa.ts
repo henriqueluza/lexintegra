@@ -75,7 +75,7 @@ export const NEVOA = {
     {
       titulo: 'Escolha',
       etapa: 'Escolha o que você precisa',
-      resumo: 'Escopo e preço à vista',
+      resumo: '',
       foto: 'cap1-escolha-biblioteca-curva',
       pessoa: 'Você',
       texto:

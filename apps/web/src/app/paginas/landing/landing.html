@@ -54,8 +54,9 @@
           <li>
             <a [href]="'#passo-' + i"
               ><span class="numero">0{{ i + 1 }}</span
-              ><strong>{{ passo.etapa }}</strong
-              ><small>{{ passo.resumo }}</small></a
+              ><strong>{{ passo.etapa }}</strong> @if (passo.resumo) {<small
+                >{{ passo.resumo }}</small
+              >}</a
             >
           </li>
           }
